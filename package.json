@@ -1,0 +1,29 @@
+{
+  "name": "pleccative",
+  "version": "0.1.0",
+  "description": "Exact arithmetic and a visual calculator for pleccative numbers: positive, omegative and pleccative signs on a hexagonal number plane.",
+  "type": "module",
+  "main": "src/pleccative.js",
+  "exports": {
+    ".": "./src/pleccative.js"
+  },
+  "files": [
+    "src/pleccative.js"
+  ],
+  "scripts": {
+    "test": "node --test test/",
+    "start": "python3 -m http.server 5173"
+  },
+  "keywords": [
+    "pleccative",
+    "eisenstein-integers",
+    "math",
+    "calculator",
+    "hexagonal",
+    "number-system"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

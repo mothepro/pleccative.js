@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pleccative.js: a visual calculator for pleccative numbers</title>
+    <meta
+      name="claude:search"
+      content="A visual calculator for pleccative numbers, a number system with three signs (positive, omegative, pleccative) instead of two. Type formulas in a list like a graphing calculator; each result becomes a hexagon on a zoomable hex-grid number plane that you can reuse as a variable. Addition animates as a walk along the legs and multiplication as a turn, with a short guided tour. Also known as Eisenstein integers."
+    />
+    <meta
+      name="description"
+      content="See how pleccative numbers work. Positive, omegative and pleccative signs on a hexagonal number plane: add by walking, multiply by turning. Open source."
+    />
+    <meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="pleccative.js: see how pleccative numbers work" />
+    <meta property="og:description" content="A visual, open-source calculator for the third sign. Add by walking, multiply by turning, keep results as variables." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="demo/style.css" />
+    <script type="module" src="demo/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="pleccative.js home">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path class="logo-hex" d="M9 4.4h14l7 11.6-7 11.6H9L2 16z" />
+          <path class="logo-leg leg-pos" d="M16 16l7.5-4.3" />
+          <path class="logo-leg leg-omg" d="M16 16l-7.5-4.3" />
+          <path class="logo-leg leg-plc" d="M16 16v8.6" />
+          <circle cx="16" cy="16" r="2.1" class="logo-dot" />
+        </svg>
+        <span>pleccative<span class="dim">.js</span></span>
+      </a>
+      <nav class="topnav">
+        <a href="#learn">How it works</a>
+        <a href="#library">Library</a>
+        <button type="button" class="tour-open" id="tour-open">Tour</button>
+        <a href="https://github.com/pleccative/pleccative.js" class="gh" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="app" id="calculator" aria-label="Calculator">
+        <aside class="sidebar">
+          <div class="side-head">
+            <div class="segmented" role="radiogroup" aria-label="Number model">
+              <button type="button" role="radio" aria-checked="true" data-model="plane" title="+1 + ω1 + ı1 = 0. Numbers fill a hex plane.">
+                Hex plane <small>done right</small>
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-model="legs" title="Any two different signs cancel. Numbers live only on three legs.">
+                Three legs <small>naive</small>
+              </button>
+            </div>
+            <p class="hint">
+              Type with <kbd>|</kbd> for <span class="sg sg-2">ı</span> and <kbd>w</kbd> for <span class="sg sg-1">ω</span>.
+              Click a <span class="hint-chip" aria-hidden="true"></span> to use that result in the next formula.
+            </p>
+          </div>
+
+          <ol class="rows" id="rows" aria-label="Expressions"></ol>
+
+          <section class="inspector" id="inspector" aria-live="polite"></section>
+
+          <div class="keypad" id="keypad" aria-label="Keypad">
+            <button type="button" class="k k-sign k-omg" data-ins="ω" title="omegative">ω</button>
+            <button type="button" class="k k-sign k-plc" data-ins="ı" title="pleccative">ı</button>
+            <button type="button" class="k" data-ins="7">7</button>
+            <button type="button" class="k" data-ins="8">8</button>
+            <button type="button" class="k" data-ins="9">9</button>
+            <button type="button" class="k k-op" data-ins=" ÷ " aria-label="divide">÷</button>
+
+            <button type="button" class="k k-op" data-ins="(">(</button>
+            <button type="button" class="k k-op" data-ins=")">)</button>
+            <button type="button" class="k" data-ins="4">4</button>
+            <button type="button" class="k" data-ins="5">5</button>
+            <button type="button" class="k" data-ins="6">6</button>
+            <button type="button" class="k k-op" data-ins=" × " aria-label="times">×</button>
+
+            <button type="button" class="k k-op" data-ins="^" aria-label="power">xⁿ</button>
+            <button type="button" class="k k-op" data-act="back" aria-label="backspace">⌫</button>
+            <button type="button" class="k" data-ins="1">1</button>
+            <button type="button" class="k" data-ins="2">2</button>
+            <button type="button" class="k" data-ins="3">3</button>
+            <button type="button" class="k k-op" data-ins=" − " aria-label="minus">−</button>
+
+            <button type="button" class="k k-op" data-act="clear" title="Clear this row">C</button>
+            <button type="button" class="k" data-ins=".">.</button>
+            <button type="button" class="k" data-ins="0">0</button>
+            <button type="button" class="k k-op k-pos" data-ins=" + " aria-label="plus">+</button>
+            <button type="button" class="k k-go" data-act="enter" title="Calculate and show me how (Enter)">Show me ↵</button>
+          </div>
+        </aside>
+
+        <div class="stage" id="stage">
+          <canvas id="plane" tabindex="0" aria-label="Hexagonal number plane. Drag to pan, scroll or pinch to zoom, click a cell to use it."></canvas>
+
+          <div class="toolbar" role="toolbar" aria-label="View">
+            <div class="tb-group" role="radiogroup" aria-label="Orientation">
+              <button type="button" class="tb" data-view="y" aria-pressed="true" title="Y view: the three legs as in the meme">Y</button>
+              <button type="button" class="tb" data-view="complex" aria-pressed="false" title="Complex view: the + leg points right">⟶</button>
+            </div>
+            <div class="tb-group">
+              <button type="button" class="tb" data-layer="labels" aria-pressed="true" title="Number labels">Aa</button>
+              <button type="button" class="tb" data-layer="realLine" aria-pressed="true" title="The ordinary number line (dashed)">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16" stroke-dasharray="3 3" /></svg>
+              </button>
+              <button type="button" class="tb" data-layer="primes" aria-pressed="false" title="Pleccative primes">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z" /></svg>
+                <span class="tb-text">primes</span>
+              </button>
+            </div>
+            <div class="tb-group">
+              <button type="button" class="tb" data-zoom="in" aria-label="Zoom in">+</button>
+              <button type="button" class="tb" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" class="tb" data-zoom="fit" title="Fit all variables">⤢</button>
+              <button type="button" class="tb" data-zoom="home" title="Back to 0">⌂</button>
+            </div>
+            <div class="tb-group">
+              <button type="button" class="tb" id="share" title="Copy a link to these formulas">Share</button>
+            </div>
+          </div>
+
+          <div class="caption" id="caption" aria-live="polite"></div>
+
+          <div class="tour" id="tour" role="dialog" aria-labelledby="tour-title" hidden>
+            <div class="tour-head">
+              <span class="tour-count" id="tour-count"></span>
+              <button type="button" class="tour-replay" data-tour="replay" title="Watch it again">↻ Replay</button>
+              <button type="button" class="tour-x" data-tour="close" aria-label="Close the tour">×</button>
+            </div>
+            <h3 id="tour-title"></h3>
+            <p class="tour-text" id="tour-text"></p>
+            <p class="tour-live" id="tour-live" aria-live="polite"></p>
+            <div class="tour-nav">
+              <button type="button" class="tour-back" data-tour="back">Back</button>
+              <span class="tour-dots" id="tour-dots" aria-hidden="true"></span>
+              <button type="button" class="tour-next" data-tour="next">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="learn" id="learn">
+        <div class="wrap">
+          <h2>How pleccative numbers work</h2>
+          <p class="lede">
+            The meme said: alongside positive and negative, there's a third kind of number. Draw it as a third leg,
+            written with a bar: <span class="sg sg-2">ı1</span>, <span class="sg sg-2">ı2</span>,
+            <span class="sg sg-2">ı3</span>… Taking that seriously leads somewhere real.
+          </p>
+
+          <div class="cards">
+            <article class="card">
+              <span class="step-no">1</span>
+              <h3>Three legs, 120° apart</h3>
+              <p>
+                Positive numbers <span class="sg sg-0">+1, +2…</span> go one way, the old negative leg goes another, and
+                pleccative numbers <span class="sg sg-2">ı1, ı2…</span> point down. Each leg is a copy of the counting
+                numbers, all meeting at 0.
+              </p>
+              <button type="button" class="try" data-preset="legs-only">Show the legs</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">2</span>
+              <h3>Guess one: every pair cancels</h3>
+              <p>
+                If <span class="sg sg-0">+1</span> cancels <span class="sg sg-1">ω1</span>, and each also cancels
+                <span class="sg sg-2">ı1</span>, you stay on the legs. It breaks as soon as you regroup:
+                (<span class="sg sg-0">+4</span> + <span class="sg sg-1">ω3</span>) + <span class="sg sg-2">ı2</span> =
+                <span class="sg sg-2">ı1</span>, but <span class="sg sg-0">+4</span> + (<span class="sg sg-1">ω3</span> +
+                <span class="sg sg-2">ı2</span>) = <span class="sg sg-0">+3</span>. Every number also has two opposites.
+              </p>
+              <button type="button" class="try" data-preset="legs-break">Watch it break</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">3</span>
+              <h3>Guess two: all three cancel</h3>
+              <p>
+                Instead, let <span class="sg sg-0">+1</span> + <span class="sg sg-1">ω1</span> +
+                <span class="sg sg-2">ı1</span> = 0. Now <span class="sg sg-2">ı4</span> + 2 is a real place: walk 4
+                steps down, then 2 along <span class="sg sg-0">+</span>. The legs fill out into a <strong>hexagonal
+                plane</strong>, and adding works like walking.
+              </p>
+              <button type="button" class="try" data-preset="walk">Walk it</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">4</span>
+              <h3>Where did −1 go?</h3>
+              <p>
+                In the plane, −1 isn't on the up-left leg. It sits between two legs, at
+                <span class="sg sg-1">ω1</span><span class="sg sg-2">ı1</span>. The dashed line is the ordinary number
+                line, still there. That's why the up-left leg gets a new name, <strong>omegative</strong>
+                (<span class="sg sg-1">ω</span>).
+              </p>
+              <button type="button" class="try" data-preset="negative">Find −1</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">5</span>
+              <h3>Multiplying is turning</h3>
+              <p>
+                <span class="sg sg-0">+</span> changes nothing. <span class="sg sg-2">ı</span> ×
+                <span class="sg sg-2">ı</span> = <span class="sg sg-1">ω</span>, <span class="sg sg-1">ω</span> ×
+                <span class="sg sg-1">ω</span> = <span class="sg sg-2">ı</span>, <span class="sg sg-1">ω</span> ×
+                <span class="sg sg-2">ı</span> = <span class="sg sg-0">+</span>. Multiplying by
+                <span class="sg sg-2">ı1</span> turns the whole plane 120° clockwise. Any product is a turn plus a stretch.
+              </p>
+              <table class="signs-table" aria-label="Sign multiplication table">
+                <tr><th>×</th><th class="sg sg-0">+</th><th class="sg sg-1">ω</th><th class="sg sg-2">ı</th></tr>
+                <tr><th class="sg sg-0">+</th><td class="sg sg-0">+</td><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td></tr>
+                <tr><th class="sg sg-1">ω</th><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td><td class="sg sg-0">+</td></tr>
+                <tr><th class="sg sg-2">ı</th><td class="sg sg-2">ı</td><td class="sg sg-0">+</td><td class="sg sg-1">ω</td></tr>
+              </table>
+              <button type="button" class="try" data-preset="turn">Turn it</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">6</span>
+              <h3>Powers spin around</h3>
+              <p>
+                <span class="sg sg-1">ω1</span><sup>3</sup> = <span class="sg sg-0">+1</span>: three turns of 120° bring
+                you home. <span class="sg sg-0">+1</span><span class="sg sg-1">ω1</span> turns 60°, so its 6th power is
+                +1 too, tracing a hexagon on the way.
+              </p>
+              <button type="button" class="try" data-preset="powers">Spin it</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">7</span>
+              <h3>The complex numbers were hiding here</h3>
+              <p>
+                <span class="sg sg-1">ω</span> is a cube root of 1, <em>e</em><sup>2πi/3</sup>, and this plane is the
+                <strong>Eisenstein integers</strong>, studied since the 1840s. Square
+                <span class="sg sg-0">+1</span><span class="sg sg-1">ω2</span> and you get −3, so √−3 lives on the grid.
+              </p>
+              <button type="button" class="try" data-preset="sqrt">Square it</button>
+            </article>
+
+            <article class="card">
+              <span class="step-no">8</span>
+              <h3>New primes</h3>
+              <p>
+                7 isn't prime any more: 7 = (<span class="sg sg-0">+3</span><span class="sg sg-2">ı2</span>) ×
+                (<span class="sg sg-0">+3</span><span class="sg sg-1">ω2</span>). Primes like 2, 5 and 11 stay prime.
+                Turn on the primes layer to see the six-fold snowflake they make.
+              </p>
+              <button type="button" class="try" data-preset="primes">Split 7</button>
+            </article>
+          </div>
+
+          <p class="credits">
+            Inspired by
+            <a href="https://www.youtube.com/watch?v=RP6hlKQOuzw" rel="noopener">“pleccative numbers done right”</a>
+            by TheGrayCuber and
+            <a href="https://www.youtube.com/watch?v=_kuGLIlUim4" rel="noopener">“what if there was a third sign?”</a>
+            by Michael Penn, which build on the viral “third type of number” meme.
+          </p>
+        </div>
+      </section>
+
+      <section class="library" id="library">
+        <div class="wrap">
+          <h2>Use it in your code</h2>
+          <p class="lede">
+            <code>pleccative.js</code> is a single dependency-free ES module. Every number is stored exactly, as
+            <em>a</em> + <em>b</em>ω with BigInt fractions, so nothing gets rounded.
+          </p>
+<pre class="code"><code><span class="cm">// one file, no dependencies: works in browsers, Node 18+, Deno and Bun</span>
+<span class="kw">import</span> { Pleccative, calc, evaluateList } <span class="kw">from</span> <span class="str">"./pleccative.js"</span>;
+
+<span class="kw">const</span> z = Pleccative.parse(<span class="str">"ı4 + 2"</span>);
+z.toString();                    <span class="cm">// "+2ı4"</span>
+z.mul(<span class="str">"ı1"</span>).toString();         <span class="cm">// "ω4ı2"   (turned 120° clockwise)</span>
+z.toComplexString();             <span class="cm">// "−2√3·i"</span>
+
+Pleccative.parse(<span class="str">"+1 + ω1 + ı1"</span>).isZero();   <span class="cm">// true</span>
+Pleccative.parse(<span class="str">"+3ı2"</span>).isPrime();        <span class="cm">// true</span>
+
+<span class="cm">// a list of formulas that use each other: what this page runs on</span>
+evaluateList([<span class="str">"a = ı4"</span>, <span class="str">"b = +2"</span>, <span class="str">"z = a + b"</span>, <span class="str">"z × ı1"</span>])
+  .map((line) =&gt; line.value.toString());   <span class="cm">// ["ı4", "+2", "+2ı4", "ω4ı2"]</span>
+
+<span class="cm">// the naive three-legs model, for comparison</span>
+calc(<span class="str">"(+4 + ω3) + ı2"</span>, { model: <span class="str">"legs"</span> }).value.toString(); <span class="cm">// "ı1"</span></code></pre>
+          <p class="small">
+            This whole page is a demo of the library: the formula list, the walks and the turns all come from
+            <code>src/pleccative.js</code>. MIT licensed, and the
+            <a href="https://github.com/pleccative/pleccative.js#api">API reference</a> is in the README.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <span>pleccative.js · open source under the MIT license</span>
+        <span>Hex grid inspired by <a href="https://autographos.org" rel="noopener">autographos.org</a></span>
+      </div>
+    </footer>
+  </body>
+</html>
