@@ -21,74 +21,59 @@
     <script type="module" src="demo/app.js"></script>
   </head>
   <body>
-    <header class="topbar has-menu">
-      <a class="brand" href="./" aria-label="pleccative.js home">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-          <path class="logo-hex" d="M9 4.4h14l7 11.6-7 11.6H9L2 16z" />
-          <path class="logo-leg leg-pos" d="M16 16l7.5-4.3" />
-          <path class="logo-leg leg-omg" d="M16 16l-7.5-4.3" />
-          <path class="logo-leg leg-plc" d="M16 16v8.6" />
-          <circle cx="16" cy="16" r="2.1" class="logo-dot" />
-        </svg>
-        <span>pleccative<span class="dim">.js</span></span>
-      </a>
-      <nav class="topnav">
-        <a href="guide.html">How it works</a>
-        <a href="guide.html#library">Library</a>
-        <button type="button" class="tour-open" id="tour-open">Tour</button>
-      </nav>
-      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
-      </button>
-    </header>
-
-    <!-- Phones: the toolbar toggles and the examples move in here (see placeControls in app.js). -->
-    <div class="menu" id="menu" hidden>
-      <section>
-        <h4>Version</h4>
-        <div class="slot" data-menu-slot="model"></div>
-      </section>
-      <section>
-        <h4>View</h4>
-        <div class="menu-row">
-          <div class="slot" data-menu-slot="view"></div>
-          <div class="slot" data-menu-slot="layers"></div>
-        </div>
-      </section>
-      <section>
-        <h4>Try</h4>
-        <div class="slot" data-menu-slot="examples"></div>
-      </section>
-      <nav class="menu-links">
-        <button type="button" data-open-tour>Tour</button>
-        <a href="guide.html">How it works</a>
-        <a href="guide.html#library">Library</a>
-        <a href="https://github.com/mothepro/pleccative.js" rel="noopener">GitHub</a>
-      </nav>
-    </div>
-
     <main>
       <section class="app" id="calculator" aria-label="Calculator">
-        <aside class="sidebar">
-          <div class="side-head">
-            <div class="slot" data-slot="examples">
-            <div class="examples" data-part="examples" role="group" aria-label="Examples">
-              <span class="ex-label">Try</span>
-              <button type="button" class="ex" data-preset="walk">Walk</button>
-              <button type="button" class="ex" data-preset="turn">Turn</button>
-              <button type="button" class="ex" data-preset="negative">Find −1</button>
-              <button type="button" class="ex" data-preset="powers">Powers</button>
-              <button type="button" class="ex" data-preset="sqrt">√−3</button>
-              <button type="button" class="ex" data-preset="primes">Primes</button>
-              <button type="button" class="ex" data-preset="meme" title="The meme as drawn: three legs, and any two different signs cancel">The meme</button>
-            </div>
-            </div>
-            <p class="hint">
-              Type with <kbd>|</kbd> for <span class="sg sg-2">ı</span> and <kbd>w</kbd> for <span class="sg sg-1">ω</span>.
-              Click a <span class="hint-chip" aria-hidden="true"></span> to use that result in the next formula.
-            </p>
+        <header class="appbar">
+          <a class="brand" href="./" aria-label="pleccative.js home">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+              <path class="logo-hex" d="M9 4.4h14l7 11.6-7 11.6H9L2 16z" />
+              <path class="logo-leg leg-pos" d="M16 16l7.5-4.3" />
+              <path class="logo-leg leg-omg" d="M16 16l-7.5-4.3" />
+              <path class="logo-leg leg-plc" d="M16 16v8.6" />
+              <circle cx="16" cy="16" r="2.1" class="logo-dot" />
+            </svg>
+            <span class="wordmark">pleccative<span class="dim">.js</span></span>
+          </a>
+          <button type="button" class="tour-open" id="tour-open">Tour</button>
+          <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+          </button>
+          <!-- The examples live here. On phones the version switch and view toggles move in too (placeControls in app.js). -->
+          <div class="menu" id="menu" hidden>
+            <section class="menu-moved">
+              <h4>Version</h4>
+              <div class="slot" data-menu-slot="model"></div>
+            </section>
+            <section class="menu-moved">
+              <h4>View</h4>
+              <div class="menu-row">
+                <div class="slot" data-menu-slot="view"></div>
+                <div class="slot" data-menu-slot="layers"></div>
+              </div>
+            </section>
+            <section>
+              <h4>Try</h4>
+                <div class="examples" role="group" aria-label="Examples">
+                  <span class="ex-label">Try</span>
+                  <button type="button" class="ex" data-preset="walk">Walk</button>
+                  <button type="button" class="ex" data-preset="turn">Turn</button>
+                  <button type="button" class="ex" data-preset="negative">Find −1</button>
+                  <button type="button" class="ex" data-preset="powers">Powers</button>
+                  <button type="button" class="ex" data-preset="sqrt">√−3</button>
+                  <button type="button" class="ex" data-preset="primes">Primes</button>
+                  <button type="button" class="ex" data-preset="meme" title="The meme as drawn: three legs, and any two different signs cancel">The meme</button>
+                </div>
+            </section>
+            <nav class="menu-links">
+              <button type="button" data-open-tour>Tour</button>
+              <a href="guide.html">How it works</a>
+              <a href="guide.html#library">Library</a>
+              <a href="https://github.com/mothepro/pleccative.js" rel="noopener">GitHub</a>
+            </nav>
           </div>
+        </header>
 
+        <aside class="sidebar">
           <ol class="rows" id="rows" aria-label="Expressions"></ol>
 
           <section class="inspector" id="inspector" aria-live="polite"></section>
@@ -209,7 +194,7 @@
               <span class="tl-date">30 Nov 2026</span>
               <h3>“i made a third type of number”</h3>
               <p>
-                Snowval (@kittenfacerb) posts a hand-drawn number line with a third branch, labelled pleccative. It
+                <a href="https://x.com/kittenfacerb" rel="noopener">@kittenfacerb</a> posts a hand-drawn number line with a third branch, labelled pleccative. It
                 passes 8 million views in its first ten days.
               </p>
               <a class="tl-pic" href="https://x.com/kittenfacerb/status/2127567883794628648" rel="noopener">
@@ -217,7 +202,6 @@
               </a>
               <p class="tl-links">
                 <a href="https://x.com/kittenfacerb/status/2127567883794628648" rel="noopener">The original post</a>
-                <a href="https://x.com/kittenfacerb" rel="noopener">@kittenfacerb on X</a>
               </p>
             </li>
 

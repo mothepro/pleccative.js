@@ -933,8 +933,9 @@ $$("#tour-open, [data-open-tour]").forEach((b) =>
 );
 
 // ───────────── phone menu ─────────────
-// On phones the version switch, the view toggles and the examples move into the
-// menu, so the grid keeps only zoom and Share. The same buttons move, listeners and all.
+// The examples always live in the menu. On phones the version switch and the view
+// toggles move in too, so the grid keeps only zoom and Share. The same buttons move,
+// listeners and all.
 
 const narrow = matchMedia("(max-width: 860px)");
 const menu = $("#menu");

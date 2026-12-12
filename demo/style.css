@@ -208,12 +208,49 @@ button {
 /* ───────── app layout ───────── */
 
 .app {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(330px, 400px) 1fr;
-  height: calc(100vh - var(--topbar));
-  height: calc(100svh - var(--topbar));
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100svh;
   min-height: 560px;
   border-bottom: 1px solid var(--line);
+}
+
+/* The calculator's own bar: logo, Tour and the menu, on top of the sidebar. */
+.appbar {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 8px 14px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.appbar .brand {
+  margin-right: auto;
+  font-size: 16px;
+  gap: 8px;
+}
+.appbar .logo {
+  width: 26px;
+  height: 26px;
+}
+.appbar .tour-open {
+  padding: 5px 11px;
+}
+.app > .sidebar {
+  grid-column: 1;
+  grid-row: 2;
+}
+.app > .stage {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .sidebar {
@@ -1172,11 +1209,11 @@ code {
   display: none;
 }
 .menu-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 36px;
+  width: 36px;
+  height: 32px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--panel);
@@ -1195,12 +1232,12 @@ code {
   background: var(--panel-2);
 }
 .menu {
-  position: fixed;
-  top: calc(var(--topbar) + 6px);
+  position: absolute;
+  top: calc(100% + 6px);
   right: 8px;
-  left: 8px;
+  width: 290px;
   z-index: 30;
-  max-height: calc(100svh - var(--topbar) - 16px);
+  max-height: calc(100svh - 72px);
   overflow: auto;
   display: grid;
   gap: 14px;
@@ -1209,6 +1246,17 @@ code {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow);
+}
+/* on desktop the toggles and examples stay put: the menu is just links */
+@media (min-width: 861px) {
+  .menu .menu-moved,
+  .menu [data-open-tour] {
+    display: none;
+  }
+  .menu-links {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 .menu[hidden] {
   display: none;
@@ -1369,12 +1417,51 @@ code {
   .app {
     grid-template-columns: 1fr;
     grid-template-rows: 44% 56%;
-    height: calc(100svh - var(--topbar));
+    height: 100svh;
     min-height: 540px;
   }
-  .stage {
-    order: -1;
+  .app > .stage {
+    grid-column: 1;
+    grid-row: 1;
     border-bottom: 1px solid var(--line);
+  }
+  .app > .sidebar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .appbar {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 0;
+    background: none;
+    border: 0;
+    pointer-events: none;
+  }
+  .appbar > * {
+    pointer-events: auto;
+  }
+  .appbar .brand,
+  .menu-btn {
+    width: 38px;
+    height: 38px;
+    justify-content: center;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(8px);
+  }
+  .appbar .wordmark,
+  .appbar .tour-open {
+    display: none;
+  }
+  .menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: calc(100svh - 60px);
   }
   .sidebar {
     border-right: 0;
@@ -1411,14 +1498,8 @@ code {
   .topnav a:not(.gh):not(.tour-open) {
     display: none;
   }
-  .topbar.has-menu .topnav {
-    display: none;
-  }
-  .menu-btn {
-    display: inline-flex;
-  }
   /* the examples moved to the menu and the hint is hidden: no head needed */
-  .has-menu ~ main .side-head {
+  .side-head {
     display: none;
   }
   .tb-text {
@@ -1426,8 +1507,8 @@ code {
   }
   .toolbar {
     top: 8px;
-    right: 8px;
-    left: 8px;
+    right: 54px; /* clear of the logo and the menu button */
+    left: 54px;
     gap: 6px;
   }
   .caption {

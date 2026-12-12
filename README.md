@@ -160,9 +160,9 @@ toPoint(z)                           // { x, y } with +1 at (1, 0) and ω1 at 12
 - **A formula list.** Every result is a variable with its own coloured hex chip. Click a chip, or its hexagon on the grid, to use it in the formula you're writing.
 - **Live updates.** Rows react to each other. Number rows get a slider and a sign-turn button, so you can scrub a value and watch every hexagon that depends on it glide to its new place.
 - **Show me.** Press Enter or **Show me** to animate a result: addition walks along the legs, multiplication turns and stretches, powers spiral.
-- **Examples.** One tap loads a walk, a turn, −1, powers, √−3, the primes or the meme. Each also has a link of its own (`index.html#powers`, `#sqrt`, `#primes`, `#meme`, …), and `index.html#tour` starts the tour.
+- **Examples.** In the menu, one tap loads a walk, a turn, −1, powers, √−3, the primes or the meme. Each also has a link of its own (`index.html#powers`, `#sqrt`, `#primes`, `#meme`, …), and `index.html#tour` starts the tour.
 - **Grid or meme.** The **Meme** switch reads every formula the meme's way instead: three legs, any two different signs cancel, and the calculator points out when regrouping a sum changes its answer. `index.html?model=meme` opens it that way, and shared links keep it.
-- **Phones.** The grid keeps only zoom and Share; the version switch, view toggles, examples, tour and links sit in the menu.
+- **A compact frame.** No page header: a slim bar with the logo, Tour and the menu sits on top of the formulas, so the grid gets the full height. On phones only the logo and the menu button float over the grid, and the version switch and view toggles move into the menu too.
 - **Views and layers.** Zoom and pan freely, switch between the meme's Y view and the complex-plane view, and toggle the ordinary number line and the primes layer.
 
 [`guide.html`](guide.html) explains the number system card by card, each card linking to its example in the calculator, and shows how to use the library. The bottom of the calculator page has the timeline of where pleccative numbers came from, with links to the creators.
