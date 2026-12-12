@@ -1,6 +1,6 @@
 /*!
  * pleccative.js: exact arithmetic for pleccative numbers.
- * https://pleccative.js.org · MIT License
+ * https://github.com/mothepro/pleccative.js · MIT License
  *
  * A pleccative number is written with three signs instead of two:
  *
@@ -214,7 +214,7 @@ export class Pleccative {
 
   /** Evaluates an expression such as "ı4 + 2" or "(+3ı2) × ı1". */
   static parse(text, options = {}) {
-    return calc(text, { ...options, model: "plane" }).value;
+    return calc(text, { ...options, model: "grid" }).value;
   }
 
   // ── arithmetic ──
@@ -415,17 +415,25 @@ Pleccative.ONE = UNITS[0];
 Pleccative.OMEGATIVE = UNITS[1];
 Pleccative.PLECCATIVE = UNITS[2];
 
-// ───────────────────────────── Three-legs model ─────────────────────────────
+// ───────────────────────────── The meme version: three legs ─────────────────────────────
+
+/** How the original meme drawing labels its three legs. */
+export const MEME_SIGNS = Object.freeze(["+", "−", "ı"]);
+export const MEME_SIGN_NAMES = Object.freeze(["positive", "negative", "pleccative"]);
 
 /**
- * The naive "three legs" reading (Michael Penn's Guess #1): numbers only live on
- * the three legs and any two different signs cancel each other. Commutative, but
- * not associative, and every number has two opposites.
+ * The meme read literally: numbers live only on three legs (positive up-right,
+ * negative up-left, pleccative down) and any two different signs cancel, the
+ * way + and − do (Michael Penn's "Guess #1"). It is commutative but not
+ * associative: (+4 + −3) + ı2 = ı1, but +4 + (−3 + ı2) = +3.
+ *
+ * Signs multiply like turns (− × − = ı), so negating is turning to the next
+ * leg: −(+3) = −3, −(−3) = ı3, −(ı3) = +3. Each still cancels its opposite.
  */
 export class LegNumber {
   constructor(sign = 0, mag = 0) {
     const m = Fraction.from(mag);
-    if (m.sign() < 0) throw new PleccativeError("Leg magnitudes are never negative");
+    if (m.sign() < 0) throw new PleccativeError("Leg lengths are never negative");
     this.sign = m.isZero() ? 0 : ((sign % 3) + 3) % 3;
     this.mag = m;
     Object.freeze(this);
@@ -439,9 +447,13 @@ export class LegNumber {
     if (this.sign === o.sign) return new LegNumber(this.sign, this.mag.add(o.mag));
     const c = this.mag.cmp(o.mag);
     if (c === 0) return LegNumber.ZERO;
-    return c > 0
-      ? new LegNumber(this.sign, this.mag.sub(o.mag))
-      : new LegNumber(o.sign, o.mag.sub(this.mag));
+    return c > 0 ? new LegNumber(this.sign, this.mag.sub(o.mag)) : new LegNumber(o.sign, o.mag.sub(this.mag));
+  }
+  neg() {
+    return this.rotate(1);
+  }
+  sub(o) {
+    return this.add(o.neg());
   }
   mul(o) {
     return new LegNumber(this.sign + o.sign, this.mag.mul(o.mag));
@@ -457,8 +469,7 @@ export class LegNumber {
     n = Number(n);
     if (n < 0) {
       if (this.isZero()) throw new PleccativeError("Division by zero");
-      const inv = new LegNumber(3 - this.sign, Fraction.ONE.div(this.mag));
-      return inv.pow(-n);
+      return new LegNumber(3 - this.sign, Fraction.ONE.div(this.mag)).pow(-n);
     }
     let mag = Fraction.ONE;
     for (let i = 0; i < n; i++) mag = mag.mul(this.mag);
@@ -467,6 +478,7 @@ export class LegNumber {
   equals(o) {
     return this.sign === o.sign && this.mag.equals(o.mag);
   }
+  /** The same point on the hex grid (the negative leg is where ω points). */
   toPleccative() {
     const c = [0, 0, 0];
     c[this.sign] = this.mag;
@@ -476,7 +488,7 @@ export class LegNumber {
     return this.isZero() ? [] : [{ sign: this.sign, value: this.mag }];
   }
   toString() {
-    return this.isZero() ? "0" : SIGNS[this.sign] + this.mag.toString();
+    return this.isZero() ? "0" : MEME_SIGNS[this.sign] + this.mag.toString();
   }
   toJSON() {
     return this.toString();
@@ -493,48 +505,43 @@ function integerExponent(x, isReal, intValue) {
   return intValue;
 }
 
-const NO_OPPOSITE =
-  "The three-legs model has no subtraction: +1 has two opposites (ω1 and ı1), so “−” is ambiguous. Switch to the plane model.";
+function legExponent(e) {
+  const ok = e.isZero() || e.sign === 0;
+  return integerExponent(e, ok, e.mag.isInteger() ? e.mag.n : null);
+}
 
+const gridExponent = (e) => integerExponent(e, e.isReal(), e.isReal() && e.a.isInteger() ? e.a.n : null);
+
+/**
+ * The two ways to read the meme. "grid" (the default) is pleccative numbers done
+ * right: +1 + ω1 + ı1 = 0 and numbers fill a hex grid. "meme" is the three legs
+ * as drawn, where any two different signs cancel.
+ */
 export const models = Object.freeze({
-  plane: Object.freeze({
-    id: "plane",
+  grid: Object.freeze({
+    id: "grid",
+    signs: SIGNS,
+    signNames: SIGN_NAMES,
     literal: (sign, value) => Pleccative.unit(sign).mul(new Pleccative(value)),
-    add: (x, y) => x.add(y),
-    sub: (x, y) => x.sub(y),
-    mul: (x, y) => x.mul(y),
-    div: (x, y) => x.div(y),
-    neg: (x) => x.neg(),
-    rotate: (x, k) => x.mul(Pleccative.unit(k)),
-    pow: (x, e) =>
-      x.pow(integerExponent(e, e.isReal(), e.isReal() && e.a.isInteger() ? e.a.n : null)),
-    exponent: (e) => integerExponent(e, e.isReal(), e.isReal() && e.a.isInteger() ? e.a.n : null),
+    exponent: gridExponent,
     toPlane: (x) => x,
     zero: Pleccative.ZERO,
   }),
-  legs: Object.freeze({
-    id: "legs",
+  meme: Object.freeze({
+    id: "meme",
+    signs: MEME_SIGNS,
+    signNames: MEME_SIGN_NAMES,
     literal: (sign, value) => new LegNumber(sign, value),
-    add: (x, y) => x.add(y),
-    sub: () => {
-      throw new PleccativeError(NO_OPPOSITE);
-    },
-    mul: (x, y) => x.mul(y),
-    div: (x, y) => x.div(y),
-    neg: () => {
-      throw new PleccativeError(NO_OPPOSITE);
-    },
-    rotate: (x, k) => x.rotate(k),
-    pow: (x, e) => x.pow(legExponent(e)),
-    exponent: (e) => legExponent(e),
+    exponent: legExponent,
     toPlane: (x) => x.toPleccative(),
     zero: LegNumber.ZERO,
   }),
 });
 
-function legExponent(e) {
-  const ok = e.isZero() || e.sign === 0;
-  return integerExponent(e, ok, e.mag.isInteger() ? e.mag.n : null);
+function modelOf(model) {
+  const M = typeof model === "string" ? models[model] : model;
+  if (!M) throw new PleccativeError(`Unknown model "${model}". Use "grid" or "meme".`);
+  return M;
 }
 
 // ───────────────────────────── Tokenizer ─────────────────────────────
@@ -768,14 +775,14 @@ export function parse(source) {
 
 /**
  * Evaluates a parsed statement.
- *   model:  "plane" (default) or "legs"
- *   lookup: (name) => value of that variable in the same model
+ *   model:  "grid" (default) or "meme" (the three legs as drawn)
+ *   lookup: (name) => value of that variable, in the same model
  * Returns { name, value, steps } where each step records one operation for
  * visualising: { op, left, right, result, k?, n?, src, leftSrc, rightSrc, minor }.
  */
-export function evaluate(statement, { model = "plane", lookup } = {}) {
-  const M = typeof model === "string" ? models[model] : model;
-  if (!M) throw new PleccativeError(`Unknown model "${model}"`);
+export function evaluate(statement, { model = "grid", lookup } = {}) {
+  const M = modelOf(model);
+  const meme = M.id === "meme";
   const src = statement.source ?? "";
   const text = (n) => src.slice(n.start, n.end).trim();
   const steps = [];
@@ -804,12 +811,14 @@ export function evaluate(statement, { model = "plane", lookup } = {}) {
         const x = ev(node.arg);
         if (node.op === "+") return x;
         if (node.op === "−") {
-          const r = wrap(node, () => M.neg(x));
-          steps.push({ op: "neg", left: x, result: r, src: text(node), leftSrc: text(node.arg), minor: isLiteral(node.arg) });
+          const r = x.neg();
+          // in the meme version, minus turns to the next leg
+          const op = meme ? { op: "rotate", k: 1 } : { op: "neg" };
+          steps.push({ ...op, left: x, result: r, src: text(node), leftSrc: text(node.arg), minor: isLiteral(node.arg) });
           return r;
         }
         const k = node.op === "ω" ? 1 : 2;
-        const r = M.rotate(x, k);
+        const r = meme ? x.rotate(k) : x.mul(Pleccative.unit(k));
         steps.push({ op: "rotate", k, left: x, result: r, src: text(node), leftSrc: text(node.arg), minor: false });
         return r;
       }
@@ -819,28 +828,30 @@ export function evaluate(statement, { model = "plane", lookup } = {}) {
         const base = { left: x, right: y, src: text(node), leftSrc: text(node.left), rightSrc: text(node.right), minor: false };
         switch (node.op) {
           case "+": {
-            const r = M.add(x, y);
+            const r = x.add(y);
             steps.push({ ...base, op: "add", result: r, minor: node.implicit && isLiteral(node.left) && isLiteral(node.right) });
             return r;
           }
           case "−": {
-            const r = wrap(node, () => M.sub(x, y));
-            steps.push({ ...base, op: "sub", result: r });
+            const r = x.sub(y);
+            // the meme version has no walking backwards: subtracting is adding the next leg
+            if (meme) steps.push({ ...base, op: "add", right: y.neg(), result: r });
+            else steps.push({ ...base, op: "sub", result: r });
             return r;
           }
           case "×": {
-            const r = M.mul(x, y);
+            const r = x.mul(y);
             steps.push({ ...base, op: "mul", result: r });
             return r;
           }
           case "÷": {
-            const r = wrap(node, () => M.div(x, y));
+            const r = wrap(node, () => x.div(y));
             steps.push({ ...base, op: "div", result: r });
             return r;
           }
           case "^": {
             const n = wrap(node.right, () => M.exponent(y));
-            const r = wrap(node, () => M.pow(x, y));
+            const r = wrap(node, () => x.pow(n));
             steps.push({ ...base, op: "pow", n: Number(n), result: r });
             return r;
           }
@@ -866,9 +877,11 @@ export function calc(text, options = {}) {
 
 /**
  * For a sum of three or more terms, compares (a + b) + c with a + (b + c).
+ * In the grid model they always agree; in the meme version they often don't.
  * Returns null unless the expression is such a sum.
  */
-export function regroupings(source, { model = "plane", lookup } = {}) {
+export function regroupings(source, { model = "grid", lookup } = {}) {
+  const M = modelOf(model);
   const st = parse(source);
   if (!st.expr) return null;
   const terms = [];
@@ -880,13 +893,12 @@ export function regroupings(source, { model = "plane", lookup } = {}) {
   };
   collect(st.expr);
   if (terms.length < 3) return null;
-  const M = models[model];
-  const vals = terms.map((t) => evaluate({ expr: t, source: st.source }, { model, lookup }).value);
-  const txt = terms.map((t) => st.source.slice(t.start, t.end).trim());
-  const left = vals.reduce((acc, v) => M.add(acc, v));
-  const right = vals.reduceRight((acc, v) => M.add(v, acc));
-  const leftText = txt.slice(1).reduce((acc, t) => `(${acc} + ${t})`, txt[0]);
-  const rightText = txt.slice(0, -1).reduceRight((acc, t) => `(${t} + ${acc})`, txt[txt.length - 1]);
+  const vals = terms.map((term) => evaluate({ expr: term, source: st.source }, { model: M, lookup }).value);
+  const txt = terms.map((term) => st.source.slice(term.start, term.end).trim());
+  const left = vals.reduce((acc, v) => acc.add(v));
+  const right = vals.reduceRight((acc, v) => v.add(acc));
+  const leftText = txt.slice(1).reduce((acc, s) => `(${acc} + ${s})`, txt[0]);
+  const rightText = txt.slice(0, -1).reduceRight((acc, s) => `(${s} + ${acc})`, txt[txt.length - 1]);
   const strip = (s) => s.slice(1, -1);
   return {
     left,
@@ -924,14 +936,14 @@ function unknownVariable(name) {
  *
  *   entries: strings, or { source, name } objects. A formula can name itself
  *            ("z = ı4 + 2"); otherwise `name` (if given) is how others refer to it.
- *   model:   "plane" (default) or "legs".
+ *   model:   "grid" (default) or "meme".
  *
  * Returns one result per entry, in order:
  *   { index, source, name, statement, value, steps, error, uses }
  * where `error` is a PleccativeError (or null) and `uses` lists referenced names.
  */
-export function evaluateList(entries, { model = "plane" } = {}) {
-  if (!models[model]) throw new PleccativeError(`Unknown model "${model}"`);
+export function evaluateList(entries, { model = "grid" } = {}) {
+  const M = modelOf(model);
   const items = entries.map((entry, index) => {
     const { source = "", name = null } = typeof entry === "string" ? { source: entry } : entry ?? {};
     const item = { index, source: String(source), name, statement: null, value: null, steps: [], error: null, uses: [] };
@@ -962,7 +974,7 @@ export function evaluateList(entries, { model = "plane" } = {}) {
     visiting.add(it);
     try {
       const res = evaluate(it.statement, {
-        model,
+        model: M,
         lookup: (n) => {
           const dep = byName.get(n);
           if (!dep) throw new PleccativeError(unknownVariable(n));
@@ -993,12 +1005,12 @@ export function evaluateList(entries, { model = "plane" } = {}) {
 /**
  * The path taken when adding `delta` to `from`, as segments { from, to, sign }.
  *
- * Plane model: walk along each sign of `delta` in turn (ı4 + 2: four steps ı,
- * then two steps +). Three-legs model: walk back toward 0 to cancel, then out
- * along the other leg. Whole moves of up to `maxUnitSteps` are split into unit
- * steps, one per hex cell; longer or fractional moves are a single segment.
+ * Grid model: walk along each sign of `delta` in turn (ı4 + 2: four steps ı,
+ * then two steps +). Meme version: walk back toward 0 to cancel, then out along
+ * the other leg. Whole moves of up to `maxUnitSteps` are split into unit steps,
+ * one per hex cell; longer or fractional moves are a single segment.
  */
-export function walk(from, delta, { model = "plane", maxUnitSteps = 40 } = {}) {
+export function walk(from, delta, { model = "grid", maxUnitSteps = 40 } = {}) {
   from = Pleccative.from(from);
   delta = Pleccative.from(delta);
   const segs = [];
@@ -1018,11 +1030,11 @@ export function walk(from, delta, { model = "plane", maxUnitSteps = 40 } = {}) {
     }
   };
 
-  if (model === "legs") {
+  if (modelOf(model).id === "meme") {
     if (delta.isZero()) return segs;
     const ds = delta.leg();
     if (ds === null || (!from.isZero() && from.leg() === null)) {
-      throw new PleccativeError("In the three-legs model numbers live on the legs only");
+      throw new PleccativeError("In the meme version numbers live on the three legs only");
     }
     const dm = delta.parts()[0].value;
     if (from.isZero() || from.leg() === ds) {

@@ -2,6 +2,14 @@
   "name": "pleccative",
   "version": "0.1.0",
   "description": "Exact arithmetic and a visual calculator for pleccative numbers: positive, omegative and pleccative signs on a hexagonal number plane.",
+  "homepage": "https://mothepro.github.io/pleccative.js/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mothepro/pleccative.js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mothepro/pleccative.js/issues"
+  },
   "type": "module",
   "main": "src/pleccative.js",
   "exports": {

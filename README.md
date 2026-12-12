@@ -94,8 +94,8 @@ calc("a × ı1", { lookup: (name) => Pleccative.parse("ı4") }).value; // variab
 
 Options:
 
-- `model`: `"plane"` (default) or `"legs"`; see [Two models](#two-models).
 - `lookup(name)`: returns the value of a variable.
+- `model`: `"grid"` (the default) or `"meme"`. See [the meme version](#the-meme-version-three-legs).
 
 Each entry in `steps` describes one operation, so you can explain or animate it: `{ op, left, right, result, src, leftSrc, rightSrc, minor }`. `op` is one of `add`, `sub`, `mul`, `div`, `pow`, `neg` or `rotate`. `minor` marks steps that only build a literal, like the `+` in `+3ı2`.
 
@@ -117,14 +117,29 @@ const lines = evaluateList([
 lines.map((l) => l.value?.toString());   // ["+2ı4", "ı4", "+2", "ω4ı2"]
 ```
 
-Each result is `{ index, source, name, statement, value, steps, error, uses }`, where `uses` lists the names the line refers to.
+Each result is `{ index, source, name, statement, value, steps, error, uses }`, where `uses` lists the names the line refers to. Pass `{ model: "meme" }` as the second argument to evaluate the whole list in the meme version.
+
+### The meme version: three legs
+
+The original drawing has three legs, positive, negative and pleccative, and the obvious reading is that any two different signs cancel, the way + and − do (Michael Penn's "Guess #1"). `model: "meme"` evaluates formulas that way. Values are `LegNumber`s, written with the meme's own signs `+ − ı`:
+
+```js
+calc("+4 + −3", { model: "meme" }).value.toString();          // "+1"
+calc("(+4 + −3) + ı2", { model: "meme" }).value.toString();   // "ı1"
+calc("+4 + (−3 + ı2)", { model: "meme" }).value.toString();   // "+3"  (regrouping changed it)
+
+regroupings("+4 + −3 + ı2", { model: "meme" }).same;   // false
+regroupings("+4 + ω3 + ı2").same;                     // true: the grid never minds
+```
+
+Numbers live only on the legs, the negative leg is where ω points on the grid (`LegNumber#toPleccative()` gives that point), and signs multiply like turns, so a minus moves a number to the next leg: −(+3) = −3, −(−3) = ı3, −(ı3) = +3. `walk(from, delta, { model: "meme" })` walks back toward 0 to cancel, then out along the other leg.
 
 ### Geometry for drawing
 
 ```js
 walk(from, delta, { model, maxUnitSteps })  // segments [{ from, to, sign }] of the path from → from + delta
-turnOf(y)                                   // { angle, scale, norm }: what multiplying by y does
-toPoint(z)                                  // { x, y } with +1 at (1, 0) and ω1 at 120°
+turnOf(y)                            // { angle, scale, norm }: what multiplying by y does
+toPoint(z)                           // { x, y } with +1 at (1, 0) and ω1 at 120°
 ```
 
 `walk(0, "ı4 + 2")` gives two unit steps along `+` and then four along `ı`, one per hex cell. That's the trail the demo lights up.
@@ -134,22 +149,8 @@ toPoint(z)                                  // { x, y } with +1 at (1, 0) and ω
 - `parse(text)` returns `{ name, expr, source }`, a syntax tree with source positions.
 - `evaluate(statement, options)` evaluates a parsed statement.
 - `variablesOf(statement)` lists the names a statement uses.
-- `regroupings(text, options)` compares `(a + b) + c` with `a + (b + c)` for a sum.
-- `Fraction`, `LegNumber`, `models`, `SIGNS`, `SIGN_NAMES`, `isRationalPrime`.
-
-## Two models
-
-There are two ways to read the meme, and the library implements both so you can compare them:
-
-- **`"plane"` (default, done right).** `+1 + ω1 + ı1 = 0`. Numbers fill a hex plane. Addition is commutative and associative, every number has exactly one opposite, and multiplication distributes. This is the Eisenstein integers.
-- **`"legs"` (naive).** Numbers live only on the three legs, and any two different signs cancel (`+1 + ı1 = 0`). It looks fine until you regroup:
-
-  ```js
-  calc("(+4 + ω3) + ı2", { model: "legs" }).value.toString(); // "ı1"
-  calc("+4 + (ω3 + ı2)", { model: "legs" }).value.toString(); // "+3"
-  ```
-
-  Addition isn't associative, and `−` is undefined because every number has two opposites.
+- `models` (`grid` and `meme`, each with its `signs` and `signNames`), `LegNumber`, `regroupings(text, options)`.
+- `Fraction`, `SIGNS`, `SIGN_NAMES`, `MEME_SIGNS`, `MEME_SIGN_NAMES`, `isRationalPrime`.
 
 ## The demo page
 
@@ -159,13 +160,24 @@ There are two ways to read the meme, and the library implements both so you can 
 - **A formula list.** Every result is a variable with its own coloured hex chip. Click a chip, or its hexagon on the grid, to use it in the formula you're writing.
 - **Live updates.** Rows react to each other. Number rows get a slider and a sign-turn button, so you can scrub a value and watch every hexagon that depends on it glide to its new place.
 - **Show me.** Press Enter or **Show me** to animate a result: addition walks along the legs, multiplication turns and stretches, powers spiral.
+- **Examples.** One tap loads a walk, a turn, −1, powers, √−3, the primes or the meme. Each also has a link of its own (`index.html#powers`, `#sqrt`, `#primes`, `#meme`, …), and `index.html#tour` starts the tour.
+- **Grid or meme.** The **Meme** switch reads every formula the meme's way instead: three legs, any two different signs cancel, and the calculator points out when regrouping a sum changes its answer. `index.html?model=meme` opens it that way, and shared links keep it.
+- **Phones.** The grid keeps only zoom and Share; the version switch, view toggles, examples, tour and links sit in the menu.
 - **Views and layers.** Zoom and pan freely, switch between the meme's Y view and the complex-plane view, and toggle the ordinary number line and the primes layer.
+
+[`guide.html`](guide.html) explains the number system card by card, each card linking to its example in the calculator, and shows how to use the library. The bottom of the calculator page has the timeline of where pleccative numbers came from, with links to the creators.
 
 The demo has no build step. Serve the folder with any static server:
 
 ```sh
 python3 -m http.server 5173
 ```
+
+### Hosting
+
+GitHub Pages serves the repository root from `main` at [mothepro.github.io/pleccative.js](https://mothepro.github.io/pleccative.js/). `.nojekyll` makes Pages serve the files as they are. To move to pleccative.js.org later, add a `CNAME` file containing `pleccative.js.org` and add the subdomain to [js.org](https://github.com/js-org/js.org)'s list with a pull request.
+
+Analytics runs through Google Tag Manager (container `GTM_ID` in [`demo/analytics.js`](demo/analytics.js)), and Google Analytics is set up inside that container. It only loads on the public site: never on localhost or inside an embedding page, and not for visitors whose browser sends Global Privacy Control or Do Not Track. The calculator pushes these events to the data layer: `tour_start`, `tour_complete` and `tour_close` (with `stop`), `select_example` (with `example`), `select_model` (with `model`) and `share` (with `method`). Add a GA4 event tag in Tag Manager for each one you want in Google Analytics.
 
 ## Tests
 

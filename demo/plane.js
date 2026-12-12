@@ -4,8 +4,8 @@
 // leave the centre 120° apart. Variables sit on the grid as coloured hex chips,
 // and each calculation can be replayed as a walk (adding) or a turn (multiplying).
 
-import { Pleccative, Fraction, SIGNS, walk } from "../src/pleccative.js";
-import { numHTML, signHTML, walkHTML, stretchHTML, turnText, fmtNum } from "./format.js";
+import { Pleccative, Fraction, walk } from "../src/pleccative.js";
+import { numHTML, signHTML, walkHTML, stretchHTML, turnText, fmtNum, sym } from "./format.js";
 
 const SQ3 = Math.sqrt(3);
 const Y_VIEW = Math.PI / 6; // + leg points up-right, ı leg straight down (the meme's "Y")
@@ -137,7 +137,7 @@ export class PlaneView {
     this.insets = { top: 0, right: 0, bottom: 0, left: 0 };
     this.cam = { x: 0, y: 0, s: 44, rot: Y_VIEW };
     this.goal = { ...this.cam };
-    this.model = "plane";
+    this.model = "grid"; // or "meme": numbers live on the three legs only
     this.layers = { labels: true, realLine: true, primes: false, threeSigns: true };
     this.legFade = 1; // ω and ı legs fade in/out with the threeSigns layer
     this.markers = new Map();
@@ -382,7 +382,7 @@ export class PlaneView {
   // ───────────── step playback ─────────────
 
   /**
-   * Plays one calculation step. step = { op, left, right, result, k?, n?, model }
+   * Plays one calculation step. step = { op, left, right, result, k?, n?, model? }
    * with Pleccative operands. Resolves true when it ran to the end.
    */
   async play(step) {
@@ -393,7 +393,7 @@ export class PlaneView {
     const L = step.left;
     const R = step.right;
     const res = step.result;
-    const legs = step.model === "legs";
+    const meme = step.model === "meme";
     const ink = this.theme.ink;
 
     if (op === "locate" || op === "add" || op === "sub") {
@@ -407,15 +407,15 @@ export class PlaneView {
           "caption",
           res.isZero()
             ? "0 is the centre, where all three legs meet."
-            : `${numHTML(res)}: start at 0 and walk ${legs ? walkHTML(res) : walkHTML(res)}.`,
+            : `${numHTML(res)}: start at 0 and walk ${walkHTML(res)}.`,
         );
-      } else if (legs) {
+      } else if (meme) {
         const same = from.isZero() || R.isZero() || from.leg() === R.leg();
         this.emit(
           "caption",
           same
-            ? `Three legs: ${numHTML(L)} + ${numHTML(R)}, same leg, so keep walking outward.`
-            : `Three legs: different signs cancel. ${numHTML(R)} pulls ${numHTML(L)} back toward 0.`,
+            ? `Same leg: ${numHTML(L)} + ${numHTML(R)} keeps walking outward.`
+            : `Meme rule: different signs cancel. ${numHTML(R)} pulls ${numHTML(L)} back toward 0.`,
         );
       } else if (op === "add") {
         this.emit("caption", `Add ${numHTML(R)}: from ${numHTML(L)}, walk ${walkHTML(R)}.`);
@@ -446,7 +446,9 @@ export class PlaneView {
       let caption;
       if (op === "rotate") {
         y = Pleccative.unit(step.k);
-        caption = `A ${signHTML(step.k)} in front turns a number: ${numHTML(x)} → ${turnText(y.arg())}.`;
+        caption = meme
+          ? `A ${signHTML(step.k)} in front moves ${numHTML(x)} to the next leg: ${turnText(y.arg())}.`
+          : `A ${signHTML(step.k)} in front turns a number: ${numHTML(x)} → ${turnText(y.arg())}.`;
       } else if (op === "neg") {
         y = Pleccative.ONE.neg();
         caption = `The opposite of ${numHTML(x)}: turn 180° through 0.`;
@@ -508,7 +510,7 @@ export class PlaneView {
   }
 
   /** Path points + colours for a walk, straight from the library's walk(). */
-  _path(from, delta, model) {
+  _path(from, delta, model = "grid") {
     const segs = walk(from, delta, { model });
     return { pts: [from, ...segs.map((s) => s.to)], colors: segs.map((s) => s.sign) };
   }
@@ -634,7 +636,6 @@ export class PlaneView {
       if (Math.hypot(p.x - p.x0, p.y - p.y0) > 5) p.moved = true;
       if (this.pointers.size === 1 && p.moved) {
         this.panBy(dx, dy);
-        this._hideTooltip();
       } else if (this.pointers.size === 2 && this.pinch) {
         const [a, b] = [...this.pointers.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -758,7 +759,7 @@ export class PlaneView {
 
   draw(now) {
     const { ctx, w, h, cam, theme } = this;
-    const legsModel = this.model === "legs";
+    const legsOnly = this.model === "meme";
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, w, h);
@@ -789,10 +790,10 @@ export class PlaneView {
         const leg = legOf(a, b);
         const key = cellKey(a, b);
         const tr = this.trail.get(key);
-        const prime = this.layers.primes && !legsModel && isCellPrime(a, b);
+        const prime = this.layers.primes && !legsOnly && isCellPrime(a, b);
         const origin = a === 0 && b === 0;
         const hovered = hv && hv[0] === a && hv[1] === b;
-        const neg = b === 0 && a < 0 && this.layers.realLine && !legsModel;
+        const neg = b === 0 && a < 0 && this.layers.realLine && !legsOnly;
         if (leg >= 0 || origin || tr || prime || hovered || neg) special.push({ a, b, sx, sy, leg, tr, prime, origin, hovered, neg });
         else if (all) all.push({ a, b, sx, sy });
       }
@@ -801,12 +802,12 @@ export class PlaneView {
     // grid lines
     ctx.lineWidth = 1;
     ctx.strokeStyle = theme.line;
-    ctx.globalAlpha = legsModel ? 0.4 : 1;
+    ctx.globalAlpha = legsOnly ? 0.4 : 1;
     ctx.stroke(base);
     ctx.globalAlpha = 1;
 
     // the ordinary number line (+ and −), still hiding in the plane
-    if (this.layers.realLine && !legsModel) {
+    if (this.layers.realLine && !legsOnly) {
       const L = Math.hypot(w, h) / s + Math.hypot(cam.x, cam.y) + 2;
       const [x0, y0] = this.w2s(-L, 0);
       const [x1, y1] = this.w2s(L, 0);
@@ -829,7 +830,7 @@ export class PlaneView {
       let stroke = null;
       let lw = 1;
       if (c.prime) fill = rgba(theme.ink, 0.11);
-      const fade = c.leg >= 1 && !legsModel ? this.legFade : 1;
+      const fade = c.leg >= 1 && !legsOnly ? this.legFade : 1;
       if (legColor && fade > 0.01) {
         fill = rgba(legColor, 0.13 * fade);
         stroke = rgba(legColor, 0.6 * fade);
@@ -874,15 +875,15 @@ export class PlaneView {
         if (c.origin) this._label("0", c.sx, c.sy, fs, 700, theme.ink, 0.85);
         else if (c.leg >= 0) {
           const n = c.leg === 0 ? c.a : c.leg === 1 ? c.b : -c.a;
-          const alpha = c.leg >= 1 && !legsModel ? this.legFade : 1;
-          if (alpha > 0.02) this._label(SIGNS[c.leg] + n, c.sx, c.sy, fs, 700, theme.legs[c.leg], alpha);
+          const alpha = c.leg >= 1 && !legsOnly ? this.legFade : 1;
+          if (alpha > 0.02) this._label(sym(c.leg) + n, c.sx, c.sy, fs, 700, theme.legs[c.leg], alpha);
         } else if (c.neg) {
           this._label("−" + -c.a, c.sx, c.sy, fs * 0.92, this.legFade < 0.5 ? 700 : 600, theme.muted, 0.9);
-        } else if (all && !legsModel) {
+        } else if (all && !legsOnly) {
           this._cellLabel(c.a, c.b, c.sx, c.sy, fs * 0.78);
         }
       }
-      if (all && !legsModel) {
+      if (all && !legsOnly) {
         for (const c of all) {
           if (c.b === 0 && c.a < 0 && this.layers.realLine) this._label("−" + -c.a, c.sx, c.sy, fs * 0.92, 600, theme.muted, 0.9);
           else this._cellLabel(c.a, c.b, c.sx, c.sy, fs * 0.78);
@@ -894,8 +895,6 @@ export class PlaneView {
     if (hv) {
       const [a, b] = hv;
       const [sx, sy] = this.w2s(a - b / 2, (b * SQ3) / 2);
-      const leg = legOf(a, b);
-      const isNumber = !legsModel || leg >= 0 || (a === 0 && b === 0);
       ctx.beginPath();
       hexPath(ctx, sx, sy, off, 0.94);
       ctx.fillStyle = theme.tagBg;
@@ -903,7 +902,8 @@ export class PlaneView {
       ctx.strokeStyle = rgba(theme.ink, 0.6);
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      if (isNumber) this._hoverLabel(a, b, sx, sy, s);
+      const onLeg = legOf(a, b) >= 0 || (a === 0 && b === 0);
+      if (!legsOnly || onLeg) this._hoverLabel(a, b, sx, sy, s);
     }
 
     this._drawMarkers(now, off, R);
@@ -931,12 +931,12 @@ export class PlaneView {
     const { ctx, theme } = this;
     const sg = cellSigns(a, b);
     const parts = [];
-    for (let k = 0; k < 3; k++) if (sg[k]) parts.push({ text: SIGNS[k] + sg[k], color: theme.legs[k] });
+    for (let k = 0; k < 3; k++) if (sg[k]) parts.push({ text: sym(k) + sg[k], color: theme.legs[k] });
     if (!parts.length) parts.push({ text: "0", color: theme.ink });
     const size = clamp(s * 0.3, 12, 17);
     ctx.font = `700 ${size}px ${FONT}`;
     const width = parts.reduce((sum, p) => sum + ctx.measureText(p.text).width, 0);
-    const real = b === 0 && a < 0 && this.model === "plane" ? `= −${-a}` : null;
+    const real = b === 0 && a < 0 && this.model === "grid" ? `= −${-a}` : null;
     // too wide for the hexagon (zoomed out): sit on a small card instead
     if (width > s * 0.86 || s < 30) {
       const padX = 7;
@@ -959,7 +959,7 @@ export class PlaneView {
   _cellLabel(a, b, x, y, size) {
     const sg = cellSigns(a, b);
     const parts = [];
-    for (let k = 0; k < 3; k++) if (sg[k]) parts.push({ text: SIGNS[k] + sg[k], color: this.theme.legs[k] });
+    for (let k = 0; k < 3; k++) if (sg[k]) parts.push({ text: sym(k) + sg[k], color: this.theme.legs[k] });
     this._parts(parts, x, y, size, 600, 0.75);
   }
 
@@ -1005,7 +1005,7 @@ export class PlaneView {
       ctx.fillStyle = m.color;
       ctx.beginPath();
       if (onCell) hexPath(ctx, sx, sy, off, 0.84 * pop);
-      else ctx.arc(sx, sy, Math.max(5, R * 0.55) * pop, 0, Math.PI * 2);
+      else ctx.arc(sx, sy, Math.max(0, Math.max(5, R * 0.55) * pop), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       if (group.length > 1) {
@@ -1041,7 +1041,7 @@ export class PlaneView {
       });
       const zparts = m.z.parts();
       if (!zparts.length) parts.push({ text: "0", color: theme.ink, weight: 650 });
-      for (const p of zparts) parts.push({ text: SIGNS[p.sign] + p.value.toString(), color: theme.legs[p.sign], weight: 650 });
+      for (const p of zparts) parts.push({ text: sym(p.sign) + p.value.toString(), color: theme.legs[p.sign], weight: 650 });
       ctx.font = `600 ${fs}px ${FONT}`;
       const widths = parts.map((p) => {
         ctx.font = `${p.weight} ${fs}px ${FONT}`;

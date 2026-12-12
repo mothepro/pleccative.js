@@ -6,7 +6,7 @@
     <title>pleccative.js: a visual calculator for pleccative numbers</title>
     <meta
       name="claude:search"
-      content="A visual calculator for pleccative numbers, a number system with three signs (positive, omegative, pleccative) instead of two. Type formulas in a list like a graphing calculator; each result becomes a hexagon on a zoomable hex-grid number plane that you can reuse as a variable. Addition animates as a walk along the legs and multiplication as a turn, with a short guided tour. Also known as Eisenstein integers."
+      content="A visual calculator for pleccative numbers, a number system with three signs (positive, omegative, pleccative) instead of two. Type formulas in a list like a graphing calculator; each result becomes a hexagon on a zoomable hex-grid number plane that you can reuse as a variable. Addition animates as a walk and multiplication as a turn, with a short guided tour, one-tap examples and a dated timeline of the meme and the creators who explained it. Also known as Eisenstein integers."
     />
     <meta
       name="description"
@@ -21,7 +21,7 @@
     <script type="module" src="demo/app.js"></script>
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar has-menu">
       <a class="brand" href="./" aria-label="pleccative.js home">
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
           <path class="logo-hex" d="M9 4.4h14l7 11.6-7 11.6H9L2 16z" />
@@ -33,24 +33,55 @@
         <span>pleccative<span class="dim">.js</span></span>
       </a>
       <nav class="topnav">
-        <a href="#learn">How it works</a>
-        <a href="#library">Library</a>
+        <a href="guide.html">How it works</a>
+        <a href="guide.html#library">Library</a>
         <button type="button" class="tour-open" id="tour-open">Tour</button>
-        <a href="https://github.com/pleccative/pleccative.js" class="gh" rel="noopener">GitHub</a>
       </nav>
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" /></svg>
+      </button>
     </header>
+
+    <!-- Phones: the toolbar toggles and the examples move in here (see placeControls in app.js). -->
+    <div class="menu" id="menu" hidden>
+      <section>
+        <h4>Version</h4>
+        <div class="slot" data-menu-slot="model"></div>
+      </section>
+      <section>
+        <h4>View</h4>
+        <div class="menu-row">
+          <div class="slot" data-menu-slot="view"></div>
+          <div class="slot" data-menu-slot="layers"></div>
+        </div>
+      </section>
+      <section>
+        <h4>Try</h4>
+        <div class="slot" data-menu-slot="examples"></div>
+      </section>
+      <nav class="menu-links">
+        <button type="button" data-open-tour>Tour</button>
+        <a href="guide.html">How it works</a>
+        <a href="guide.html#library">Library</a>
+        <a href="https://github.com/mothepro/pleccative.js" rel="noopener">GitHub</a>
+      </nav>
+    </div>
 
     <main>
       <section class="app" id="calculator" aria-label="Calculator">
         <aside class="sidebar">
           <div class="side-head">
-            <div class="segmented" role="radiogroup" aria-label="Number model">
-              <button type="button" role="radio" aria-checked="true" data-model="plane" title="+1 + ω1 + ı1 = 0. Numbers fill a hex plane.">
-                Hex plane <small>done right</small>
-              </button>
-              <button type="button" role="radio" aria-checked="false" data-model="legs" title="Any two different signs cancel. Numbers live only on three legs.">
-                Three legs <small>naive</small>
-              </button>
+            <div class="slot" data-slot="examples">
+            <div class="examples" data-part="examples" role="group" aria-label="Examples">
+              <span class="ex-label">Try</span>
+              <button type="button" class="ex" data-preset="walk">Walk</button>
+              <button type="button" class="ex" data-preset="turn">Turn</button>
+              <button type="button" class="ex" data-preset="negative">Find −1</button>
+              <button type="button" class="ex" data-preset="powers">Powers</button>
+              <button type="button" class="ex" data-preset="sqrt">√−3</button>
+              <button type="button" class="ex" data-preset="primes">Primes</button>
+              <button type="button" class="ex" data-preset="meme" title="The meme as drawn: three legs, and any two different signs cancel">The meme</button>
+            </div>
             </div>
             <p class="hint">
               Type with <kbd>|</kbd> for <span class="sg sg-2">ı</span> and <kbd>w</kbd> for <span class="sg sg-1">ω</span>.
@@ -63,31 +94,31 @@
           <section class="inspector" id="inspector" aria-live="polite"></section>
 
           <div class="keypad" id="keypad" aria-label="Keypad">
-            <button type="button" class="k k-sign k-omg" data-ins="ω" title="omegative">ω</button>
-            <button type="button" class="k k-sign k-plc" data-ins="ı" title="pleccative">ı</button>
+            <button type="button" class="k k-sign k-pos" data-ins=" + " title="positive (and plus)">+</button>
+            <button type="button" class="k k-sign k-omg" data-ins="ω" title="omegative (or type w)">ω</button>
+            <button type="button" class="k k-sign k-plc" data-ins="ı" title="pleccative (or type |)">ı</button>
             <button type="button" class="k" data-ins="7">7</button>
             <button type="button" class="k" data-ins="8">8</button>
             <button type="button" class="k" data-ins="9">9</button>
-            <button type="button" class="k k-op" data-ins=" ÷ " aria-label="divide">÷</button>
 
             <button type="button" class="k k-op" data-ins="(">(</button>
             <button type="button" class="k k-op" data-ins=")">)</button>
+            <button type="button" class="k k-op" data-ins="^" aria-label="power">xⁿ</button>
             <button type="button" class="k" data-ins="4">4</button>
             <button type="button" class="k" data-ins="5">5</button>
             <button type="button" class="k" data-ins="6">6</button>
-            <button type="button" class="k k-op" data-ins=" × " aria-label="times">×</button>
 
-            <button type="button" class="k k-op" data-ins="^" aria-label="power">xⁿ</button>
-            <button type="button" class="k k-op" data-act="back" aria-label="backspace">⌫</button>
+            <button type="button" class="k k-op" data-ins=" × " aria-label="times">×</button>
+            <button type="button" class="k k-op" data-ins=" ÷ " aria-label="divide">÷</button>
+            <button type="button" class="k k-op" data-ins=" − " aria-label="minus">−</button>
             <button type="button" class="k" data-ins="1">1</button>
             <button type="button" class="k" data-ins="2">2</button>
             <button type="button" class="k" data-ins="3">3</button>
-            <button type="button" class="k k-op" data-ins=" − " aria-label="minus">−</button>
 
             <button type="button" class="k k-op" data-act="clear" title="Clear this row">C</button>
+            <button type="button" class="k k-op" data-act="back" aria-label="backspace">⌫</button>
             <button type="button" class="k" data-ins=".">.</button>
             <button type="button" class="k" data-ins="0">0</button>
-            <button type="button" class="k k-op k-pos" data-ins=" + " aria-label="plus">+</button>
             <button type="button" class="k k-go" data-act="enter" title="Calculate and show me how (Enter)">Show me ↵</button>
           </div>
         </aside>
@@ -96,19 +127,30 @@
           <canvas id="plane" tabindex="0" aria-label="Hexagonal number plane. Drag to pan, scroll or pinch to zoom, click a cell to use it."></canvas>
 
           <div class="toolbar" role="toolbar" aria-label="View">
-            <div class="tb-group" role="radiogroup" aria-label="Orientation">
-              <button type="button" class="tb" data-view="y" aria-pressed="true" title="Y view: the three legs as in the meme">Y</button>
+            <div class="slot" data-slot="model">
+              <div class="tb-group" data-part="model" role="group" aria-label="Version">
+                <button type="button" class="tb" data-model="grid" aria-pressed="true" title="Pleccative numbers done right: +1 + ω1 + ı1 = 0, and numbers fill a hex grid">Grid</button>
+                <button type="button" class="tb" data-model="meme" aria-pressed="false" title="The meme as drawn: three legs, and any two different signs cancel">Meme</button>
+              </div>
+            </div>
+            <div class="slot" data-slot="view">
+            <div class="tb-group" data-part="view" role="radiogroup" aria-label="Orientation">
+              <button type="button" class="tb" data-view="y" aria-pressed="true" title="Y view: the three signs as in the meme">Y</button>
               <button type="button" class="tb" data-view="complex" aria-pressed="false" title="Complex view: the + leg points right">⟶</button>
             </div>
-            <div class="tb-group">
-              <button type="button" class="tb" data-layer="labels" aria-pressed="true" title="Number labels">Aa</button>
+            </div>
+            <div class="slot" data-slot="layers">
+            <div class="tb-group" data-part="layers">
+              <button type="button" class="tb" data-layer="labels" aria-pressed="true" title="Number labels">Aa<span class="tb-text menu-only">labels</span></button>
               <button type="button" class="tb" data-layer="realLine" aria-pressed="true" title="The ordinary number line (dashed)">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h16" stroke-dasharray="3 3" /></svg>
+                <span class="tb-text menu-only">number line</span>
               </button>
               <button type="button" class="tb" data-layer="primes" aria-pressed="false" title="Pleccative primes">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z" /></svg>
                 <span class="tb-text">primes</span>
               </button>
+            </div>
             </div>
             <div class="tb-group">
               <button type="button" class="tb" data-zoom="in" aria-label="Zoom in">+</button>
@@ -141,155 +183,130 @@
         </div>
       </section>
 
-      <section class="learn" id="learn">
+      <section class="origin" id="origin">
         <div class="wrap">
-          <h2>How pleccative numbers work</h2>
+          <h2>Where pleccative numbers came from</h2>
           <p class="lede">
-            The meme said: alongside positive and negative, there's a third kind of number. Draw it as a third leg,
-            written with a bar: <span class="sg sg-2">ı1</span>, <span class="sg sg-2">ı2</span>,
-            <span class="sg sg-2">ı3</span>… Taking that seriously leads somewhere real.
+            The math is from 1844. The meme is from the last weeks of 2026, and so are the people who turned it into
+            math. Dates are US time, taken from the posts and videos themselves.
           </p>
 
-          <div class="cards">
-            <article class="card">
-              <span class="step-no">1</span>
-              <h3>Three legs, 120° apart</h3>
+          <ol class="timeline">
+            <li>
+              <span class="tl-date">1844</span>
+              <h3>The math was already waiting</h3>
               <p>
-                Positive numbers <span class="sg sg-0">+1, +2…</span> go one way, the old negative leg goes another, and
-                pleccative numbers <span class="sg sg-2">ı1, ı2…</span> point down. Each leg is a copy of the counting
-                numbers, all meeting at 0.
+                The hexagonal grid is the Eisenstein integers: numbers built from a cube root of 1. Gotthold Eisenstein
+                used them in his 1844 proofs of cubic reciprocity.
               </p>
-              <button type="button" class="try" data-preset="legs-only">Show the legs</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://en.wikipedia.org/wiki/Eisenstein_integer" rel="noopener">Eisenstein integers</a>
+                <a href="https://en.wikipedia.org/wiki/Cubic_reciprocity" rel="noopener">Cubic reciprocity</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">2</span>
-              <h3>Guess one: every pair cancels</h3>
+            <li class="key">
+              <span class="tl-date">30 Nov 2026</span>
+              <h3>“i made a third type of number”</h3>
               <p>
-                If <span class="sg sg-0">+1</span> cancels <span class="sg sg-1">ω1</span>, and each also cancels
-                <span class="sg sg-2">ı1</span>, you stay on the legs. It breaks as soon as you regroup:
-                (<span class="sg sg-0">+4</span> + <span class="sg sg-1">ω3</span>) + <span class="sg sg-2">ı2</span> =
-                <span class="sg sg-2">ı1</span>, but <span class="sg sg-0">+4</span> + (<span class="sg sg-1">ω3</span> +
-                <span class="sg sg-2">ı2</span>) = <span class="sg sg-0">+3</span>. Every number also has two opposites.
+                Snowval (@kittenfacerb) posts a hand-drawn number line with a third branch, labelled pleccative. It
+                passes 8 million views in its first ten days.
               </p>
-              <button type="button" class="try" data-preset="legs-break">Watch it break</button>
-            </article>
+              <a class="tl-pic" href="https://x.com/kittenfacerb/status/2127567883794628648" rel="noopener">
+                <img src="demo/meme.webp" width="1000" height="804" loading="lazy" alt="The original meme: a hand-drawn Y. Positive, +1 to +4, goes up to the right; negative, −1 to −4, up to the left; pleccative, ı1 to ı4, straight down." />
+              </a>
+              <p class="tl-links">
+                <a href="https://x.com/kittenfacerb/status/2127567883794628648" rel="noopener">The original post</a>
+                <a href="https://x.com/kittenfacerb" rel="noopener">@kittenfacerb on X</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">3</span>
-              <h3>Guess two: all three cancel</h3>
+            <li>
+              <span class="tl-date">1–3 Dec 2026</span>
+              <h3>Everyone starts doing arithmetic with it</h3>
               <p>
-                Instead, let <span class="sg sg-0">+1</span> + <span class="sg sg-1">ω1</span> +
-                <span class="sg sg-2">ı1</span> = 0. Now <span class="sg sg-2">ı4</span> + 2 is a real place: walk 4
-                steps down, then 2 along <span class="sg sg-0">+</span>. The legs fill out into a <strong>hexagonal
-                plane</strong>, and adding works like walking.
+                Within a day there are equations, and rules like “|3 + 4 = 1”. Nobody agrees on what the rules should
+                be, which is half the fun.
               </p>
-              <button type="button" class="try" data-preset="walk">Walk it</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://x.com/GranderUtai/status/2127865547933073709" rel="noopener">@GranderUtai’s equation</a>
+                <a href="https://x.com/L0rdskywarppp/status/2127969617037726078" rel="noopener">@L0rdskywarppp’s rules</a>
+                <a href="https://x.com/number_pizza111/status/2128675157434855581" rel="noopener">@number_pizza111’s thread</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">4</span>
-              <h3>Where did −1 go?</h3>
+            <li>
+              <span class="tl-date">2–5 Dec 2026</span>
+              <h3>The explainers arrive</h3>
               <p>
-                In the plane, −1 isn't on the up-left leg. It sits between two legs, at
-                <span class="sg sg-1">ω1</span><span class="sg sg-2">ı1</span>. The dashed line is the ordinary number
-                line, still there. That's why the up-left leg gets a new name, <strong>omegative</strong>
-                (<span class="sg sg-1">ω</span>).
+                Pruh posts the first YouTube explainer, Math Scribbles makes a Short, and Lessons in Meme Culture’s
+                “They Invented A Third Number” passes a million views.
               </p>
-              <button type="button" class="try" data-preset="negative">Find −1</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://www.youtube.com/watch?v=1h-q38q1uBI" rel="noopener">Pruh</a>
+                <a href="https://www.youtube.com/shorts/ViE5z-I_uFU" rel="noopener">Math Scribbles</a>
+                <a href="https://www.youtube.com/watch?v=9ZTEXj7SQ90" rel="noopener">Lessons in Meme Culture</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">5</span>
-              <h3>Multiplying is turning</h3>
+            <li>
+              <span class="tl-date">5–8 Dec 2026</span>
+              <h3>A dictionary entry, a Python library and Know Your Meme</h3>
               <p>
-                <span class="sg sg-0">+</span> changes nothing. <span class="sg sg-2">ı</span> ×
-                <span class="sg sg-2">ı</span> = <span class="sg sg-1">ω</span>, <span class="sg sg-1">ω</span> ×
-                <span class="sg sg-1">ω</span> = <span class="sg sg-2">ı</span>, <span class="sg sg-1">ω</span> ×
-                <span class="sg sg-2">ı</span> = <span class="sg sg-0">+</span>. Multiplying by
-                <span class="sg sg-2">ı1</span> turns the whole plane 120° clockwise. Any product is a turn plus a stretch.
+                Wiktionary adds “pleccative” (origin: uncertain). Dave Pearson publishes a Python package with three
+                signs 120° apart. Know Your Meme writes up the whole trend.
               </p>
-              <table class="signs-table" aria-label="Sign multiplication table">
-                <tr><th>×</th><th class="sg sg-0">+</th><th class="sg sg-1">ω</th><th class="sg sg-2">ı</th></tr>
-                <tr><th class="sg sg-0">+</th><td class="sg sg-0">+</td><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td></tr>
-                <tr><th class="sg sg-1">ω</th><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td><td class="sg sg-0">+</td></tr>
-                <tr><th class="sg sg-2">ı</th><td class="sg sg-2">ı</td><td class="sg sg-0">+</td><td class="sg sg-1">ω</td></tr>
-              </table>
-              <button type="button" class="try" data-preset="turn">Turn it</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://en.wiktionary.org/wiki/pleccative" rel="noopener">Wiktionary</a>
+                <a href="https://github.com/davep/pleccative" rel="noopener">davep/pleccative</a>
+                <a href="https://knowyourmeme.com/editorials/guides/what-is-a-pleccative-number-the-viral-third-type-of-number-memes-explained" rel="noopener">Know Your Meme</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">6</span>
-              <h3>Powers spin around</h3>
+            <li class="key">
+              <span class="tl-date">10 Dec 2026</span>
+              <h3>Michael Penn: “what if there was a third sign?”</h3>
               <p>
-                <span class="sg sg-1">ω1</span><sup>3</sup> = <span class="sg sg-0">+1</span>: three turns of 120° bring
-                you home. <span class="sg sg-0">+1</span><span class="sg sg-1">ω1</span> turns 60°, so its 6th power is
-                +1 too, tracing a hexagon on the way.
+                A 22-minute look at what the rules could be: why letting every pair of signs cancel breaks basic
+                algebra, how a third sign connects to the complex numbers, and what happens with four.
               </p>
-              <button type="button" class="try" data-preset="powers">Spin it</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://www.youtube.com/watch?v=_kuGLIlUim4" rel="noopener">Watch on YouTube</a>
+                <a href="https://www.youtube.com/@MichaelPennMath" rel="noopener">Michael Penn’s channel</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">7</span>
-              <h3>The complex numbers were hiding here</h3>
+            <li class="key">
+              <span class="tl-date">10 Dec 2026</span>
+              <h3>TheGrayCuber: “pleccative numbers done right”</h3>
               <p>
-                <span class="sg sg-1">ω</span> is a cube root of 1, <em>e</em><sup>2πi/3</sup>, and this plane is the
-                <strong>Eisenstein integers</strong>, studied since the 1840s. Square
-                <span class="sg sg-0">+1</span><span class="sg sg-1">ω2</span> and you get −3, so √−3 lives on the grid.
+                A three-minute Short that sets <span class="sg sg-0">+1</span> + <span class="sg sg-1">ω1</span> +
+                <span class="sg sg-2">ı1</span> = 0, renames the old negative leg “omegative” and lands on a hexagonal
+                grid. This calculator follows that model.
               </p>
-              <button type="button" class="try" data-preset="sqrt">Square it</button>
-            </article>
+              <p class="tl-links">
+                <a href="https://www.youtube.com/shorts/RP6hlKQOuzw" rel="noopener">Watch the Short</a>
+                <a href="https://www.youtube.com/@TheGrayCuber" rel="noopener">TheGrayCuber’s channel</a>
+              </p>
+            </li>
 
-            <article class="card">
-              <span class="step-no">8</span>
-              <h3>New primes</h3>
+            <li>
+              <span class="tl-date">12 Dec 2026</span>
+              <h3>pleccative.js</h3>
               <p>
-                7 isn't prime any more: 7 = (<span class="sg sg-0">+3</span><span class="sg sg-2">ı2</span>) ×
-                (<span class="sg sg-0">+3</span><span class="sg sg-1">ω2</span>). Primes like 2, 5 and 11 stay prime.
-                Turn on the primes layer to see the six-fold snowflake they make.
+                This calculator, and the open-source library under it. Every formula is a walk or a turn on that grid.
               </p>
-              <button type="button" class="try" data-preset="primes">Split 7</button>
-            </article>
-          </div>
+              <p class="tl-links">
+                <a href="#tour" data-open-tour>Take the tour</a>
+                <a href="guide.html">How it works</a>
+                <a href="https://github.com/mothepro/pleccative.js" rel="noopener">GitHub</a>
+              </p>
+            </li>
+          </ol>
 
           <p class="credits">
-            Inspired by
-            <a href="https://www.youtube.com/watch?v=RP6hlKQOuzw" rel="noopener">“pleccative numbers done right”</a>
-            by TheGrayCuber and
-            <a href="https://www.youtube.com/watch?v=_kuGLIlUim4" rel="noopener">“what if there was a third sign?”</a>
-            by Michael Penn, which build on the viral “third type of number” meme.
-          </p>
-        </div>
-      </section>
-
-      <section class="library" id="library">
-        <div class="wrap">
-          <h2>Use it in your code</h2>
-          <p class="lede">
-            <code>pleccative.js</code> is a single dependency-free ES module. Every number is stored exactly, as
-            <em>a</em> + <em>b</em>ω with BigInt fractions, so nothing gets rounded.
-          </p>
-<pre class="code"><code><span class="cm">// one file, no dependencies: works in browsers, Node 18+, Deno and Bun</span>
-<span class="kw">import</span> { Pleccative, calc, evaluateList } <span class="kw">from</span> <span class="str">"./pleccative.js"</span>;
-
-<span class="kw">const</span> z = Pleccative.parse(<span class="str">"ı4 + 2"</span>);
-z.toString();                    <span class="cm">// "+2ı4"</span>
-z.mul(<span class="str">"ı1"</span>).toString();         <span class="cm">// "ω4ı2"   (turned 120° clockwise)</span>
-z.toComplexString();             <span class="cm">// "−2√3·i"</span>
-
-Pleccative.parse(<span class="str">"+1 + ω1 + ı1"</span>).isZero();   <span class="cm">// true</span>
-Pleccative.parse(<span class="str">"+3ı2"</span>).isPrime();        <span class="cm">// true</span>
-
-<span class="cm">// a list of formulas that use each other: what this page runs on</span>
-evaluateList([<span class="str">"a = ı4"</span>, <span class="str">"b = +2"</span>, <span class="str">"z = a + b"</span>, <span class="str">"z × ı1"</span>])
-  .map((line) =&gt; line.value.toString());   <span class="cm">// ["ı4", "+2", "+2ı4", "ω4ı2"]</span>
-
-<span class="cm">// the naive three-legs model, for comparison</span>
-calc(<span class="str">"(+4 + ω3) + ı2"</span>, { model: <span class="str">"legs"</span> }).value.toString(); <span class="cm">// "ı1"</span></code></pre>
-          <p class="small">
-            This whole page is a demo of the library: the formula list, the walks and the turns all come from
-            <code>src/pleccative.js</code>. MIT licensed, and the
-            <a href="https://github.com/pleccative/pleccative.js#api">API reference</a> is in the README.
+            Missing a creator, or got a date wrong?
+            <a href="https://github.com/mothepro/pleccative.js/issues" rel="noopener">Tell us on GitHub</a>.
           </p>
         </div>
       </section>

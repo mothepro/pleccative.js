@@ -2,9 +2,10 @@
 // A Desmos-style list of formulas. Every result is a variable with its own hex chip,
 // drawn on the hex grid; click a chip (or its cell) to use it in the next formula.
 
-import { evaluateList, variablesOf, regroupings, models, Pleccative, SIGNS, SIGN_NAMES } from "../src/pleccative.js";
+import { evaluateList, variablesOf, regroupings, models, Pleccative } from "../src/pleccative.js";
 import { PlaneView } from "./plane.js";
-import { esc, numHTML, signHTML, walkHTML, fmtNum, stretchHTML } from "./format.js";
+import { esc, numHTML, signHTML, walkHTML, fmtNum, stretchHTML, setNotation, sym, signName } from "./format.js";
+import { track } from "./analytics.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -16,8 +17,9 @@ const touch = matchMedia("(pointer: coarse)").matches;
 
 const PRESETS = {
   start: { rows: ["a = ı4", "a + 2"] }, // "a + 2" becomes A
-  "legs-only": { rows: ["+3", "ω3", "ı3"], view: "y" },
-  "legs-break": { model: "legs", rows: ["(+4 + ω3) + ı2", "+4 + (ω3 + ı2)"] },
+  signs: { rows: ["+3", "ω3", "ı3"], view: "y" },
+  // the meme read literally: same three sums, different groupings, different answers
+  meme: { model: "meme", rows: ["(+4 + −3) + ı2", "+4 + (−3 + ı2)"], view: "y" },
   walk: { rows: ["ı4 + 2"] },
   negative: { rows: ["−1", "ω1 + 1"], layers: { realLine: true } },
   turn: { rows: ["z = +3ı2", "z × ı1", "z × ω1", "z × ı1 × ı1"] },
@@ -27,7 +29,7 @@ const PRESETS = {
 };
 
 const state = {
-  model: "plane",
+  model: "grid", // or "meme"
   rows: [],
   activeId: null,
   nextId: 1,
@@ -301,6 +303,10 @@ function literalOf(row) {
   if (e?.type === "unary" && e.op === "+" && e.arg.type === "num") {
     e = e.arg;
     plus = true;
+  } else if (state.model === "meme" && e?.type === "unary" && e.op === "−" && e.arg.type === "num" && e.arg.sign === 0) {
+    // the meme writes its up-left leg as −3
+    const v = e.arg.value;
+    return v.isInteger() && v.n <= 999n ? { sign: 1, n: Number(v.n), plus: false } : null;
   }
   if (e?.type === "num" && e.value.isInteger() && e.value.n <= 999n) return { sign: e.sign, n: Number(e.value.n), plus };
   return null;
@@ -308,7 +314,7 @@ function literalOf(row) {
 
 function writeLiteral(row, sign, n, plus) {
   const lhs = row.userName ? `${row.userName} = ` : "";
-  const body = sign === 0 ? `${plus ? "+" : ""}${n}` : `${SIGNS[sign]}${n}`;
+  const body = sign === 0 ? `${plus ? "+" : ""}${n}` : `${sym(sign)}${n}`;
   row.text = row.input.value = lhs + body;
   changed({ keepScene: false });
 }
@@ -344,7 +350,7 @@ function evaluateAll() {
       value: r.value,
       steps: r.steps,
       error: r.error,
-      plane: r.value ? M.toPlane(r.value) : null,
+      plane: r.value ? M.toPlane(r.value) : null, // where it sits on the grid
     });
     if (r.name && r.statement?.expr && !state.byName.has(r.name)) state.byName.set(r.name, row);
   });
@@ -361,7 +367,7 @@ function renderRows() {
     if (row.error) {
       row.out.innerHTML = `<span class="err">${esc(row.error.message)}</span>`;
     } else if (row.value) {
-      const real = state.model === "plane" && row.plane.isReal() && row.plane.a.sign() < 0 ? `<span class="aside">= ${esc(row.plane.toRealString())}</span>` : "";
+      const real = state.model === "grid" && row.plane.isReal() && row.plane.a.sign() < 0 ? `<span class="aside">= ${esc(row.plane.toRealString())}</span>` : "";
       row.out.innerHTML = `<span class="eq">=</span> ${numHTML(row.value)} ${real}`;
     } else row.out.innerHTML = "";
 
@@ -372,7 +378,7 @@ function renderRows() {
       range.max = String(Math.max(20, lit.n));
       range.value = String(lit.n);
       $(".turn", row.ctl).innerHTML = `↻ ${signHTML(lit.sign)}`;
-      $(".turn", row.ctl).title = `${SIGN_NAMES[lit.sign]}: click to turn the sign 120°`;
+      $(".turn", row.ctl).title = `${signName(lit.sign)}: click to turn the sign 120°`;
       $("output", row.ctl).innerHTML = `${signHTML(lit.sign)}${lit.n}`;
     }
   }
@@ -386,6 +392,7 @@ function renderMarkers() {
 
 let pending = 0;
 function changed({ keepScene = false } = {}) {
+  markExample(null);
   if (!keepScene) {
     plane.cancel();
     captionEl.classList.remove("show");
@@ -447,10 +454,9 @@ function renderInspector() {
     return;
   }
   const z = row.plane;
-  const M = models[state.model];
   const facts = [];
   facts.push(["Walk from 0", walkHTML(row.value)]);
-  if (state.model === "plane") {
+  if (state.model === "grid") {
     facts.push(["a + bω", esc(z.toOmegaString())]);
     facts.push(["Complex", `${esc(z.toComplexString())}${z.isReal() ? "" : ` <span class="aside">≈ ${fmtNum(z.re)} ${z.im < 0 ? "−" : "+"} ${fmtNum(Math.abs(z.im))}i</span>`}`]);
   }
@@ -463,19 +469,19 @@ function renderInspector() {
   if (leg !== null) badges.push(`on the ${signHTML(leg, { name: true })} leg`);
   else if (!z.isZero() && z.isInteger()) badges.push("between two legs");
   if (!z.isInteger()) badges.push("between cells");
-  if (z.isReal() && !z.isZero()) badges.push(`ordinary number ${esc(z.toRealString())}`);
+  if (state.model === "grid" && z.isReal() && !z.isZero()) badges.push(`ordinary number ${esc(z.toRealString())}`);
   if (z.isUnit()) badges.push("a unit (a sign)");
-  if (state.model === "plane" && z.isPrime()) badges.push("pleccative prime");
+  if (state.model === "grid" && z.isPrime()) badges.push("pleccative prime");
 
+  // The meme version's flaw, shown where it happens: regrouping a sum changes it.
   let regroup = "";
-  if (state.model === "legs") {
+  if (state.model === "meme") {
+    regroup = `<p class="meme-note">Meme version: numbers live on the three legs, and any two different signs cancel. <a href="guide.html#meme">What's different?</a></p>`;
     try {
-      const g = regroupings(row.text.replace(/^\s*[A-Za-z_][A-Za-z0-9_]*\s*=/, (m) => " ".repeat(m.length)), {
-        model: "legs",
-        lookup: (n) => state.byName.get(n)?.value,
-      });
+      const src = row.text.replace(/^\s*[A-Za-z_][A-Za-z0-9_]*\s*=/, (m) => " ".repeat(m.length));
+      const g = regroupings(src, { model: "meme", lookup: (n) => state.byName.get(n)?.value });
       if (g && !g.same) {
-        regroup = `<div class="warn"><b>Regrouping changes the answer.</b> ${esc(g.leftText)} = ${numHTML(g.left)}, but ${esc(g.rightText)} = ${numHTML(g.right)}. That's why the naive model fails.</div>`;
+        regroup += `<div class="warn"><b>Grouping changes the answer.</b> ${esc(g.leftText)} = ${numHTML(g.left)}, but ${esc(g.rightText)} = ${numHTML(g.right)}. On the hex grid, both give the same.</div>`;
       }
     } catch {
       /* not a plain sum */
@@ -510,7 +516,6 @@ function renderInspector() {
   $$("[data-step]", inspector).forEach((b) =>
     b.addEventListener("click", () => playRow(row, Number(b.dataset.step))),
   );
-  void M;
 }
 
 // ───────────── playing ─────────────
@@ -592,19 +597,43 @@ $("#keypad").addEventListener("click", (e) => {
   }
 });
 
-// ───────────── model, toolbar ─────────────
+// ───────────── grid or meme ─────────────
 
-function setModel(model) {
+/** "grid": pleccative numbers done right. "meme": the three legs as drawn. */
+function setModel(model, { silent = false } = {}) {
+  model = model === "meme" ? "meme" : "grid";
+  const was = state.model;
   state.model = model;
+  const meme = model === "meme";
   plane.setModel(model);
-  $$(".segmented [data-model]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === model)));
+  setNotation(model);
   document.body.dataset.model = model;
-  $('[data-layer="primes"]').disabled = model === "legs";
-  $('[data-layer="realLine"]').disabled = model === "legs";
-  changed();
+  $$("[data-model]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.model === model)));
+  for (const layer of ["primes", "realLine"]) $(`[data-layer="${layer}"]`).disabled = meme;
+  const key = $(".k-omg"); // the up-left leg: ω on the grid, − in the meme
+  key.textContent = key.dataset.ins = meme ? "−" : "ω";
+  key.title = meme ? "negative" : "omegative (or type w)";
+  if (meme) {
+    plane.setLayer("threeSigns", true);
+    plane.legFade = 1;
+  }
+  if (!silent && was !== model) {
+    changed();
+    track("select_model", { model });
+  }
+}
+$$("[data-model]").forEach((b) => b.addEventListener("click", () => setModel(b.dataset.model)));
+
+/** The address's query, with ?model=meme while the meme version is on. */
+function searchFor(model) {
+  const q = new URLSearchParams(location.search);
+  if (model === "meme") q.set("model", "meme");
+  else q.delete("model");
+  const s = q.toString();
+  return s ? `?${s}` : "";
 }
 
-$$(".segmented [data-model]").forEach((b) => b.addEventListener("click", () => setModel(b.dataset.model)));
+// ───────────── toolbar ─────────────
 
 function setView(view, opts) {
   plane.setOrientation(view, opts);
@@ -653,6 +682,7 @@ $("#share").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(framed ? rows.join("\n") : location.href);
     btn.textContent = framed ? "Formulas copied" : "Link copied";
+    track("share", { method: framed ? "copy_text" : "copy_link", formulas: rows.length });
   } catch {
     btn.textContent = framed ? "Couldn't copy" : "Copy the URL";
   }
@@ -661,24 +691,19 @@ $("#share").addEventListener("click", async () => {
 
 // ───────────── presets & sharing ─────────────
 
-function loadRows(texts, { model = "plane", layers = {}, view } = {}, { turn = false } = {}) {
+function loadRows(texts, { model = "grid", layers = {}, view } = {}, { turn = false } = {}) {
   plane.cancel();
   captionEl.classList.remove("show");
   for (const r of state.rows) r.el.remove();
   state.rows = [];
   state.activeId = null;
   state.colorCursor = 0;
+  setModel(model, { silent: true });
   for (const t of texts) createRow(t);
   setLayer("primes", !!layers.primes);
   if (layers.realLine != null) setLayer("realLine", layers.realLine);
   plane.setLayer("threeSigns", layers.threeSigns ?? true);
   if (view) setView(view, { duration: turn ? 1500 : 0 });
-  state.model = model;
-  plane.setModel(model);
-  $$(".segmented [data-model]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.model === model)));
-  document.body.dataset.model = model;
-  $('[data-layer="primes"]').disabled = model === "legs";
-  $('[data-layer="realLine"]').disabled = model === "legs";
   refresh();
   const lastFilled = [...state.rows].reverse().find((r) => r.value);
   if (lastFilled) setActive(lastFilled);
@@ -698,13 +723,20 @@ function showScene(scene, { play = true, turn = false } = {}) {
 }
 
 function loadPreset(name, opts) {
-  if (PRESETS[name]) showScene(PRESETS[name], opts);
+  if (!PRESETS[name]) return;
+  showScene(PRESETS[name], opts);
+  markExample(name);
+}
+
+function markExample(name) {
+  $$(".ex").forEach((b) => b.setAttribute("aria-current", String(b.dataset.preset === name)));
 }
 
 $$("[data-preset]").forEach((b) =>
   b.addEventListener("click", () => {
-    $("#calculator").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (tour.open) closeTour({ restore: false });
     loadPreset(b.dataset.preset);
+    track("select_example", { example: b.dataset.preset });
   }),
 );
 
@@ -715,20 +747,19 @@ function saveHash(now = false) {
     if (tour.open) return; // tour scenes aren't yours; the hash comes back when it closes
     const rows = state.rows.map((r) => r.text).filter((t) => t.trim());
     const untouched =
-      state.model === "plane" && !plane.layers.primes && JSON.stringify(rows) === JSON.stringify(PRESETS.start.rows);
+      !plane.layers.primes && JSON.stringify(rows) === JSON.stringify(PRESETS.start.rows);
     if (untouched) {
       try {
-        history.replaceState(null, "", location.pathname + location.search);
+        history.replaceState(null, "", location.pathname + searchFor(state.model));
       } catch {}
       return;
     }
     const params = new URLSearchParams();
-    if (state.model !== "plane") params.set("m", state.model);
     if (plane.orientation !== "y") params.set("v", plane.orientation);
     if (plane.layers.primes) params.set("p", "1");
     params.set("f", JSON.stringify(rows));
     try {
-      history.replaceState(null, "", `#${params.toString()}`);
+      history.replaceState(null, "", `${location.pathname}${searchFor(state.model)}#${params.toString()}`);
     } catch {}
   };
   if (now) write();
@@ -736,13 +767,24 @@ function saveHash(now = false) {
 }
 
 function loadHash() {
+  // a plain #name opens an example (the guide page links to these)
+  const name = decodeURIComponent(location.hash.slice(1));
+  if (name !== "start" && PRESETS[name]) {
+    loadPreset(name);
+    return true;
+  }
+  if (name === "tour") {
+    loadPreset("start", { play: false });
+    requestAnimationFrame(() => openTour(0));
+    return true;
+  }
   if (!location.hash.includes("f=")) return false;
   try {
     const params = new URLSearchParams(location.hash.slice(1));
     const rows = JSON.parse(params.get("f"));
     if (!Array.isArray(rows)) return false;
     loadRows(rows.map(String).slice(0, 60), {
-      model: params.get("m") === "legs" ? "legs" : "plane",
+      model: state.model,
       layers: { primes: params.get("p") === "1" },
       view: params.get("v") === "complex" ? "complex" : "y",
     });
@@ -819,7 +861,10 @@ function snapshot() {
 }
 
 function openTour(i = 0) {
-  if (!tour.open) tour.saved = snapshot();
+  if (!tour.open) {
+    tour.saved = snapshot();
+    track("tour_start");
+  }
   tour.open = true;
   tourEl.hidden = false;
   document.body.classList.add("touring");
@@ -841,7 +886,7 @@ function goTour(i) {
   $$("#tour-dots i").forEach((d, k) => d.classList.toggle("on", k === tour.i));
   $$(".tour-pulse").forEach((el) => el.classList.remove("tour-pulse"));
   layoutInsets();
-  if (stop.rows) showScene({ model: "plane", view: "y", ...stop }, { turn: true });
+  if (stop.rows) showScene({ view: "y", ...stop }, { turn: true });
   else showScene(tour.saved ?? PRESETS.start, { play: false, turn: true });
   if (stop.pulse) requestAnimationFrame(() => $(stop.pulse)?.classList.add("tour-pulse"));
   $(".tour-next", tourEl).focus({ preventScroll: true });
@@ -850,6 +895,7 @@ function goTour(i) {
 function closeTour({ restore = true } = {}) {
   if (!tour.open) return;
   const onLastStop = tour.i === TOUR.length - 1;
+  track(onLastStop ? "tour_complete" : "tour_close", { stop: tour.i + 1 });
   tour.open = false;
   tourEl.hidden = true;
   document.body.classList.remove("touring");
@@ -878,21 +924,67 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight") goTour(tour.i + 1);
   else if (e.key === "ArrowLeft") goTour(tour.i - 1);
 });
-$("#tour-open").addEventListener("click", () => {
-  $("#calculator").scrollIntoView({ behavior: "smooth", block: "start" });
-  openTour(0);
+$$("#tour-open, [data-open-tour]").forEach((b) =>
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    $("#calculator").scrollIntoView({ behavior: "smooth", block: "start" });
+    openTour(0);
+  }),
+);
+
+// ───────────── phone menu ─────────────
+// On phones the version switch, the view toggles and the examples move into the
+// menu, so the grid keeps only zoom and Share. The same buttons move, listeners and all.
+
+const narrow = matchMedia("(max-width: 860px)");
+const menu = $("#menu");
+const menuBtn = $("#menu-btn");
+
+function placeControls() {
+  for (const home of $$("[data-slot]")) {
+    const part = $(`[data-part="${home.dataset.slot}"]`);
+    const target = narrow.matches ? $(`[data-menu-slot="${home.dataset.slot}"]`) : home;
+    if (part && target && part.parentElement !== target) target.append(part);
+  }
+  if (!narrow.matches) setMenu(false);
+}
+
+function setMenu(open) {
+  menu.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+
+menuBtn.addEventListener("click", () => setMenu(menu.hidden));
+// picking something closes the menu; flipping a view toggle leaves it open
+menu.addEventListener("click", (e) => {
+  if (e.target.closest("[data-preset], [data-model], [data-open-tour], a")) setMenu(false);
 });
+document.addEventListener("click", (e) => {
+  if (!menu.hidden && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !menu.hidden) {
+    setMenu(false);
+    menuBtn.focus();
+  }
+});
+narrow.addEventListener("change", placeControls);
+placeControls();
 
 // ───────────── boot ─────────────
 
 layoutInsets();
 new ResizeObserver(layoutInsets).observe($("#stage"));
+if (new URLSearchParams(location.search).get("model") === "meme") setModel("meme", { silent: true });
 const shared = loadHash();
 let toured = false;
 try {
   toured = localStorage.getItem("pleccative.toured") === "1";
 } catch {}
-if (!shared) {
+if (!shared && state.model === "meme") {
+  // a link to the meme version: show the Y as drawn, no intro
+  showScene({ ...PRESETS.start, model: "meme", view: "y" }, { play: false });
+} else if (!shared) {
   // Open on the familiar + / − line, then turn it into the three-sign Y.
   loadPreset("start", { play: false });
   setView("complex", { immediate: true });

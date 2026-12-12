@@ -2,11 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Pleccative as P,
-  LegNumber,
   Fraction,
   calc,
   parse,
-  regroupings,
   PleccativeError,
 } from "../src/pleccative.js";
 
@@ -142,17 +140,11 @@ test("steps describe each operation", () => {
   assert.equal(steps[0].minor, true); // "+3ı2" is just a literal cell
 });
 
-test("three-legs model: pairwise cancelling is not associative", () => {
-  assert.equal(s("(+4 + ω3) + ı2", { model: "legs" }), "ı1");
-  assert.equal(s("+4 + (ω3 + ı2)", { model: "legs" }), "+3");
-  const g = regroupings("+4 + ω3 + ı2", { model: "legs" });
-  assert.equal(g.same, false);
-  assert.equal(g.leftText, "(+4 + ω3) + ı2");
-  assert.equal(g.rightText, "+4 + (ω3 + ı2)");
-  assert.equal(regroupings("+4 + ω3 + ı2").same, true);
-  assert.throws(() => calc("3 - 1", { model: "legs" }), /two opposites/);
-  assert.equal(s("ı2 × ı3", { model: "legs" }), "ω6");
-  assert.ok(new LegNumber(2, 3).toPleccative().equals(P.parse("ı3")));
+test("addition regroups freely, and every number has one opposite", () => {
+  assert.equal(s("(+4 + ω3) + ı2"), s("+4 + (ω3 + ı2)"));
+  assert.equal(s("(+4 + ω3) + ı2"), "+2ω1");
+  const z = P.parse("+3ı2");
+  assert.ok(z.add(z.neg()).isZero());
 });
 
 test("fractions", () => {
@@ -192,8 +184,6 @@ test("expression lists: cycles, duplicates and unknown names are errors", async 
   assert.match(out[2].error.message, /already defined/);
   assert.match(out[3].error.message, /isn’t defined/);
   assert.match(out[4].error.message, /pleccative sign is ı/);
-  const legs = evaluateList(["3 − 1"], { model: "legs" });
-  assert.match(legs[0].error.message, /two opposites/);
 });
 
 test("walk: the path the demo draws", async () => {
@@ -201,12 +191,6 @@ test("walk: the path the demo draws", async () => {
   const plane = walk(0, P.parse("ı4 + 2"));
   assert.deepEqual(plane.map((s) => s.sign), [0, 0, 2, 2, 2, 2]);
   assert.equal(plane.at(-1).to.toString(), "+2ı4");
-  const legs = walk(P.parse("+4"), P.parse("ω3"), { model: "legs" });
-  assert.equal(legs.length, 3);
-  assert.equal(legs.at(-1).to.toString(), "+1");
-  const over = walk(P.parse("+2"), P.parse("ı5"), { model: "legs" });
-  assert.equal(over.length, 5); // 2 back to 0, 3 out along ı
-  assert.equal(over.at(-1).to.toString(), "ı3");
   assert.equal(walk(0, P.parse("100"), { maxUnitSteps: 40 }).length, 1);
 });
 
@@ -220,4 +204,30 @@ test("a + bω form parses and round-trips", () => {
     const z = P.of(a, b);
     assert.ok(P.parse(z.toOmegaString()).equals(z), z.toOmegaString());
   }
+});
+
+test("meme version: three legs, and any two different signs cancel", async () => {
+  const { LegNumber, regroupings, walk, evaluateList } = await import("../src/pleccative.js");
+  const m = (text) => s(text, { model: "meme" });
+  assert.equal(m("−3"), "−3"); // on the negative leg, where the meme draws it
+  assert.equal(m("+4 + −3"), "+1");
+  assert.equal(m("ı2 + −5"), "−3");
+  assert.equal(m("ω3"), "−3"); // ω names the same leg
+  // regrouping changes the answer: why the meme reading breaks
+  assert.equal(m("(+4 + −3) + ı2"), "ı1");
+  assert.equal(m("+4 + (−3 + ı2)"), "+3");
+  const g = regroupings("+4 + −3 + ı2", { model: "meme" });
+  assert.equal(g.same, false);
+  assert.equal(regroupings("+4 + ω3 + ı2").same, true); // the grid never minds
+  // minus turns to the next leg, and still cancels
+  for (const leg of [0, 1, 2]) {
+    const x = new LegNumber(leg, 3);
+    assert.ok(x.add(x.neg()).isZero(), x.toString());
+  }
+  // the walk goes back toward 0 to cancel, then out along the other leg
+  const path = walk(P.from("ω3"), P.from("ı5"), { model: "meme" }).map((seg) => seg.to.toString());
+  assert.deepEqual(path, ["ω2", "ω1", "0", "ı1", "ı2"]);
+  const rows = evaluateList(["a = −3", "a + ı5"], { model: "meme" });
+  assert.deepEqual(rows.map((r) => r.value.toString()), ["−3", "ı2"]);
+  assert.throws(() => calc("1", { model: "nope" }), PleccativeError);
 });

@@ -1,5 +1,13 @@
 // Small HTML/text formatting helpers shared by the app and the plane view.
-import { Fraction, SIGNS, SIGN_NAMES } from "../src/pleccative.js";
+import { Fraction, models } from "../src/pleccative.js";
+
+// The grid writes the signs + ω ı; the meme version writes + − ı.
+let notation = models.grid;
+export function setNotation(model) {
+  notation = models[model] ?? models.grid;
+}
+export const sym = (k) => notation.signs[k];
+export const signName = (k) => notation.signNames[k];
 
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -8,11 +16,11 @@ export const esc = (s) =>
 export function numHTML(z) {
   const parts = z.parts();
   if (!parts.length) return '<span class="sg sg-z">0</span>';
-  return parts.map((p) => `<span class="sg sg-${p.sign}">${SIGNS[p.sign]}${esc(p.value)}</span>`).join("");
+  return parts.map((p) => `<span class="sg sg-${p.sign}">${sym(p.sign)}${esc(p.value)}</span>`).join("");
 }
 
 export function signHTML(k, { name = false } = {}) {
-  return `<span class="sg sg-${k}">${name ? SIGN_NAMES[k] : SIGNS[k]}</span>`;
+  return `<span class="sg sg-${k}">${name ? signName(k) : sym(k)}</span>`;
 }
 
 export function fmtNum(x, digits = 3) {

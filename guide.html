@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How pleccative numbers work · pleccative.js</title>
+    <meta
+      name="claude:search"
+      content="A short illustrated guide to pleccative numbers, a number system with three signs (positive, omegative, pleccative) instead of two, and to the pleccative.js JavaScript library. Cards explain cancelling, walking on a hexagonal grid, turning by multiplication, powers, square roots and primes, each with a link that opens the example in the visual calculator. Also known as Eisenstein integers."
+    />
+    <meta
+      name="description"
+      content="How pleccative numbers work: three signs, one rule, a hexagonal number plane. Plus how to use the pleccative.js library."
+    />
+    <meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="demo/style.css" />
+    <script type="module" src="demo/analytics.js"></script>
+  </head>
+  <body class="guide-page">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="pleccative.js home">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path class="logo-hex" d="M9 4.4h14l7 11.6-7 11.6H9L2 16z" />
+          <path class="logo-leg leg-pos" d="M16 16l7.5-4.3" />
+          <path class="logo-leg leg-omg" d="M16 16l-7.5-4.3" />
+          <path class="logo-leg leg-plc" d="M16 16v8.6" />
+          <circle cx="16" cy="16" r="2.1" class="logo-dot" />
+        </svg>
+        <span>pleccative<span class="dim">.js</span></span>
+      </a>
+      <nav class="topnav">
+        <a href="index.html" class="tour-open">Calculator</a>
+        <a href="#library">Library</a>
+        <a href="index.html#tour">Tour</a>
+        <a href="https://github.com/mothepro/pleccative.js" class="gh" rel="noopener">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="learn" id="learn">
+        <div class="wrap">
+          <h1>How pleccative numbers work</h1>
+          <p class="lede">
+            The meme said: alongside positive and negative, there's a third kind of number. Draw it as a third leg,
+            written with a bar: <span class="sg sg-2">ı1</span>, <span class="sg sg-2">ı2</span>,
+            <span class="sg sg-2">ı3</span>… Taking that seriously leads somewhere real.
+          </p>
+
+          <div class="meme-vs" id="meme">
+            <figure>
+              <img src="demo/meme.webp" width="1000" height="804" alt="The original meme: a hand-drawn Y. Positive, +1 to +4, goes up to the right; negative, −1 to −4, up to the left; pleccative, ı1 to ı4, straight down." />
+              <figcaption>
+                The drawing that started it, by Snowval (<a href="https://x.com/kittenfacerb/status/2127567883794628648" rel="noopener">@kittenfacerb</a>), 30 Nov 2026.
+              </figcaption>
+            </figure>
+            <div>
+              <h2>The meme, read literally</h2>
+              <p>
+                Three legs: positive, negative and pleccative. Read literally, numbers live only on the legs, and any
+                two different signs cancel the way + and − do: <span class="sg sg-0">+4</span> + <span class="sg sg-1">−3</span> = <span class="sg sg-0">+1</span>, and
+                <span class="sg sg-2">ı2</span> + <span class="sg sg-1">−5</span> = <span class="sg sg-1">−3</span>.
+              </p>
+              <p>
+                It breaks as soon as you regroup: (<span class="sg sg-0">+4</span> + <span class="sg sg-1">−3</span>) + <span class="sg sg-2">ı2</span> = <span class="sg sg-2">ı1</span>, but
+                <span class="sg sg-0">+4</span> + (<span class="sg sg-1">−3</span> + <span class="sg sg-2">ı2</span>) = <span class="sg sg-0">+3</span>. The cards below fix it with one rule, and the legs
+                fill out into a hex grid.
+              </p>
+              <table class="vs-table">
+                <thead>
+                  <tr><th></th><th>The meme</th><th>Done right</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>Numbers live</th><td>on the three legs</td><td>everywhere on a hex grid</td></tr>
+                  <tr><th>What cancels</th><td>any two different signs</td><td>all three signs together</td></tr>
+                  <tr><th>Regrouping a sum</th><td>can change the answer</td><td>never does</td></tr>
+                  <tr><th>The up-left leg</th><td>negative: <span class="sg sg-1">−1</span>, <span class="sg sg-1">−2</span>…</td><td>omegative: <span class="sg sg-1">ω1</span>, <span class="sg sg-1">ω2</span>…</td></tr>
+                </tbody>
+              </table>
+              <a class="try" href="index.html#meme">Try the meme version</a>
+            </div>
+          </div>
+
+          <div class="cards">
+            <article class="card">
+              <span class="step-no">1</span>
+              <h3>Three signs, 120° apart</h3>
+              <p>
+                Positive numbers <span class="sg sg-0">+1, +2…</span> go one way, the old negative leg goes another, and
+                pleccative numbers <span class="sg sg-2">ı1, ı2…</span> point down. Each leg is a copy of the counting
+                numbers, all meeting at 0.
+              </p>
+              <a class="try" href="index.html#signs">Show the signs</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">2</span>
+              <h3>One rule: all three cancel</h3>
+              <p>
+                Let <span class="sg sg-0">+1</span> + <span class="sg sg-1">ω1</span> +
+                <span class="sg sg-2">ı1</span> = 0. Now <span class="sg sg-2">ı4</span> + 2 is a real place: walk 4
+                steps down, then 2 along <span class="sg sg-0">+</span>. The legs fill out into a <strong>hexagonal
+                plane</strong>, and adding works like walking.
+              </p>
+              <a class="try" href="index.html#walk">Walk it</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">3</span>
+              <h3>Where did −1 go?</h3>
+              <p>
+                In the plane, −1 isn't on the up-left leg. It sits between two legs, at
+                <span class="sg sg-1">ω1</span><span class="sg sg-2">ı1</span>. The dashed line is the ordinary number
+                line, still there. That's why the up-left leg gets a new name, <strong>omegative</strong>
+                (<span class="sg sg-1">ω</span>).
+              </p>
+              <a class="try" href="index.html#negative">Find −1</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">4</span>
+              <h3>Multiplying is turning</h3>
+              <p>
+                <span class="sg sg-0">+</span> changes nothing. <span class="sg sg-2">ı</span> ×
+                <span class="sg sg-2">ı</span> = <span class="sg sg-1">ω</span>, <span class="sg sg-1">ω</span> ×
+                <span class="sg sg-1">ω</span> = <span class="sg sg-2">ı</span>, <span class="sg sg-1">ω</span> ×
+                <span class="sg sg-2">ı</span> = <span class="sg sg-0">+</span>. Multiplying by
+                <span class="sg sg-2">ı1</span> turns the whole plane 120° clockwise. Any product is a turn plus a stretch.
+              </p>
+              <table class="signs-table" aria-label="Sign multiplication table">
+                <tr><th>×</th><th class="sg sg-0">+</th><th class="sg sg-1">ω</th><th class="sg sg-2">ı</th></tr>
+                <tr><th class="sg sg-0">+</th><td class="sg sg-0">+</td><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td></tr>
+                <tr><th class="sg sg-1">ω</th><td class="sg sg-1">ω</td><td class="sg sg-2">ı</td><td class="sg sg-0">+</td></tr>
+                <tr><th class="sg sg-2">ı</th><td class="sg sg-2">ı</td><td class="sg sg-0">+</td><td class="sg sg-1">ω</td></tr>
+              </table>
+              <a class="try" href="index.html#turn">Turn it</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">5</span>
+              <h3>Powers spin around</h3>
+              <p>
+                <span class="sg sg-1">ω1</span><sup>3</sup> = <span class="sg sg-0">+1</span>: three turns of 120° bring
+                you home. <span class="sg sg-0">+1</span><span class="sg sg-1">ω1</span> turns 60°, so its 6th power is
+                +1 too, tracing a hexagon on the way.
+              </p>
+              <a class="try" href="index.html#powers">Spin it</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">6</span>
+              <h3>The complex numbers were hiding here</h3>
+              <p>
+                <span class="sg sg-1">ω</span> is a cube root of 1, <em>e</em><sup>2πi/3</sup>, and this plane is the
+                <strong>Eisenstein integers</strong>, studied since the 1840s. Square
+                <span class="sg sg-0">+1</span><span class="sg sg-1">ω2</span> and you get −3, so √−3 lives on the grid.
+              </p>
+              <a class="try" href="index.html#sqrt">Square it</a>
+            </article>
+
+            <article class="card">
+              <span class="step-no">7</span>
+              <h3>New primes</h3>
+              <p>
+                7 isn't prime any more: 7 = (<span class="sg sg-0">+3</span><span class="sg sg-2">ı2</span>) ×
+                (<span class="sg sg-0">+3</span><span class="sg sg-1">ω2</span>). Primes like 2, 5 and 11 stay prime.
+                Turn on the primes layer to see the six-fold snowflake they make.
+              </p>
+              <a class="try" href="index.html#primes">Split 7</a>
+            </article>
+          </div>
+
+          <p class="credits">
+            These ideas come from the creators who worked the meme out properly. See
+            <a href="index.html#origin">where it came from</a> for the timeline and links.
+          </p>
+        </div>
+      </section>
+
+      <section class="library" id="library">
+        <div class="wrap">
+          <h2>Use it in your code</h2>
+          <p class="lede">
+            <code>pleccative.js</code> is a single dependency-free ES module. Every number is stored exactly, as
+            <em>a</em> + <em>b</em>ω with BigInt fractions, so nothing gets rounded.
+          </p>
+<pre class="code"><code><span class="cm">// one file, no dependencies: works in browsers, Node 18+, Deno and Bun</span>
+<span class="kw">import</span> { Pleccative, evaluateList, calc } <span class="kw">from</span> <span class="str">"./pleccative.js"</span>;
+
+<span class="kw">const</span> z = Pleccative.parse(<span class="str">"ı4 + 2"</span>);
+z.toString();                    <span class="cm">// "+2ı4"</span>
+z.mul(<span class="str">"ı1"</span>).toString();         <span class="cm">// "ω4ı2"   (turned 120° clockwise)</span>
+z.toComplexString();             <span class="cm">// "−2√3·i"</span>
+
+Pleccative.parse(<span class="str">"+1 + ω1 + ı1"</span>).isZero();   <span class="cm">// true</span>
+Pleccative.parse(<span class="str">"+3ı2"</span>).isPrime();        <span class="cm">// true</span>
+
+<span class="cm">// a list of formulas that use each other: what this page runs on</span>
+evaluateList([<span class="str">"a = ı4"</span>, <span class="str">"b = +2"</span>, <span class="str">"z = a + b"</span>, <span class="str">"z × ı1"</span>])
+  .map((line) =&gt; line.value.toString());   <span class="cm">// ["ı4", "+2", "+2ı4", "ω4ı2"]</span>
+
+<span class="cm">// the meme read literally: three legs, any two different signs cancel</span>
+calc(<span class="str">"(+4 + −3) + ı2"</span>, { model: <span class="str">"meme"</span> }).value.toString();   <span class="cm">// "ı1"</span>
+calc(<span class="str">"+4 + (−3 + ı2)"</span>, { model: <span class="str">"meme"</span> }).value.toString();   <span class="cm">// "+3"</span></code></pre>
+          <p class="small">
+            The <a href="index.html">calculator</a> is a demo of the library: the formula list, the walks and the
+            turns all come from <code>src/pleccative.js</code>. MIT licensed, and the
+            <a href="https://github.com/mothepro/pleccative.js#api">API reference</a> is in the README.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <span>pleccative.js · open source under the MIT license</span>
+        <span>Hex grid inspired by <a href="https://autographos.org" rel="noopener">autographos.org</a></span>
+      </div>
+    </footer>
+  </body>
+</html>
