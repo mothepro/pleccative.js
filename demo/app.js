@@ -625,11 +625,14 @@ function setModel(model, { silent = false } = {}) {
 $$("[data-model]").forEach((b) => b.addEventListener("click", () => setModel(b.dataset.model)));
 
 /** The address's query, with ?model=meme while the meme version is on. */
-function searchFor(model) {
+// Settings ride in the query (?model=meme, ?view=line, ?primes); other parameters are kept.
+function searchFor(model, { view, primes } = {}) {
   const q = new URLSearchParams(location.search);
+  for (const k of ["model", "view", "primes"]) q.delete(k);
   if (model === "meme") q.set("model", "meme");
-  else q.delete("model");
-  const s = q.toString();
+  if (view === "complex") q.set("view", "line");
+  if (primes) q.set("primes", "");
+  const s = q.toString().replace(/(^|&)primes=(?=&|$)/, "$1primes");
   return s ? `?${s}` : "";
 }
 
@@ -667,26 +670,23 @@ $$("[data-zoom]").forEach((b) =>
   }),
 );
 
-// Inside an embedding frame the address isn't the page's own, so copy the formulas instead.
+// The address bar always holds the formulas, so Share hands that link to the system share
+// sheet. Where there is none (Firefox, for one), or inside an embedding frame (where the
+// address isn't this page's own), the button stays hidden: the address bar is the link.
 let framed = false;
 try {
   framed = window.top !== window.self;
 } catch {
   framed = true;
 }
-if (framed) $("#share").title = "Copy these formulas as text";
+$("#share").closest(".tb-group").hidden = framed || typeof navigator.share !== "function";
 $("#share").addEventListener("click", async () => {
   saveHash(true);
-  const btn = $("#share");
   const rows = state.rows.map((r) => r.text).filter((t) => t.trim());
   try {
-    await navigator.clipboard.writeText(framed ? rows.join("\n") : location.href);
-    btn.textContent = framed ? "Formulas copied" : "Link copied";
-    track("share", { method: framed ? "copy_text" : "copy_link", formulas: rows.length });
-  } catch {
-    btn.textContent = framed ? "Couldn't copy" : "Copy the URL";
-  }
-  setTimeout(() => (btn.textContent = "Share"), 1800);
+    await navigator.share({ title: "pleccative.js", url: location.href });
+    track("share", { method: "native", formulas: rows.length });
+  } catch {} // closed without sharing
 });
 
 // ───────────── presets & sharing ─────────────
@@ -740,35 +740,73 @@ $$("[data-preset]").forEach((b) =>
   }),
 );
 
+// The address bar spells out the formulas, one per ";":  #a=ı4;a+2
+// Spaces are left out unless they sit between two names or numbers ("a b" is a × b),
+// and come back around = + − × when a link is opened.
+const WORDY = /[A-Za-z0-9_.]/;
+function compactFormula(text) {
+  const t = text.trim();
+  let out = "";
+  for (let i = 0; i < t.length; i++) {
+    if (!/\s/.test(t[i])) {
+      out += t[i];
+      continue;
+    }
+    let j = i;
+    while (/\s/.test(t[j] ?? "")) j++;
+    if (WORDY.test(t[i - 1] ?? "") && WORDY.test(t[j] ?? "")) out += " ";
+    i = j - 1;
+  }
+  return out.replace(/[%;#&\s"<>`]/g, (c) => encodeURIComponent(c));
+}
+const SPACED = new Set(["+", "-", "−", "–", "×", "*", "·", "⋅", "÷"]);
+function spaceFormula(text) {
+  let out = "";
+  let prev = "";
+  for (const ch of text) {
+    if (ch === "=" || (SPACED.has(ch) && /[A-Za-z0-9_.)]/.test(prev))) out = `${out.trimEnd()} ${ch} `;
+    else out += ch;
+    if (ch !== " ") prev = ch;
+  }
+  return out.trim().replace(/ {2,}/g, " ");
+}
+
 let hashTimer = 0;
 function saveHash(now = false) {
   clearTimeout(hashTimer);
   const write = () => {
-    if (tour.open) return; // tour scenes aren't yours; the hash comes back when it closes
+    if (tour.open) return; // tour scenes aren't yours; the link comes back when it closes
     const rows = state.rows.map((r) => r.text).filter((t) => t.trim());
     const untouched =
       !plane.layers.primes && JSON.stringify(rows) === JSON.stringify(PRESETS.start.rows);
-    if (untouched) {
-      try {
-        history.replaceState(null, "", location.pathname + searchFor(state.model));
-      } catch {}
-      return;
+    let url = location.pathname;
+    if (untouched || !rows.length) url += searchFor(state.model);
+    else {
+      let hash = rows.map(compactFormula).join(";");
+      if (PRESETS[hash] || hash === "tour") hash += ";"; // a lone formula named like an example
+      url += `${searchFor(state.model, { view: plane.orientation, primes: plane.layers.primes })}#${hash}`;
     }
-    const params = new URLSearchParams();
-    if (plane.orientation !== "y") params.set("v", plane.orientation);
-    if (plane.layers.primes) params.set("p", "1");
-    params.set("f", JSON.stringify(rows));
     try {
-      history.replaceState(null, "", `${location.pathname}${searchFor(state.model)}#${params.toString()}`);
+      history.replaceState(null, "", url);
     } catch {}
   };
   if (now) write();
   else hashTimer = setTimeout(write, 500);
 }
 
+const decode = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
 function loadHash() {
+  const raw = location.hash.slice(1);
+  if (!raw) return false;
   // a plain #name opens an example (the guide page links to these)
-  const name = decodeURIComponent(location.hash.slice(1));
+  const name = decode(raw);
   if (name !== "start" && PRESETS[name]) {
     loadPreset(name);
     return true;
@@ -778,20 +816,24 @@ function loadHash() {
     requestAnimationFrame(() => openTour(0));
     return true;
   }
-  if (!location.hash.includes("f=")) return false;
+  const q = new URLSearchParams(location.search);
+  let view = q.get("view") === "line" ? "complex" : "y";
+  let primes = q.has("primes");
+  let rows = null;
   try {
-    const params = new URLSearchParams(location.hash.slice(1));
-    const rows = JSON.parse(params.get("f"));
-    if (!Array.isArray(rows)) return false;
-    loadRows(rows.map(String).slice(0, 60), {
-      model: state.model,
-      layers: { primes: params.get("p") === "1" },
-      view: params.get("v") === "complex" ? "complex" : "y",
-    });
-    return true;
-  } catch {
-    return false;
-  }
+    // links made before: #v=complex&p=1&f=["a = ı4","a + 2"]
+    const old = new URLSearchParams(raw);
+    const list = JSON.parse(old.get("f") ?? "null");
+    if (Array.isArray(list)) {
+      rows = list.map(String);
+      if (old.get("v") === "complex") view = "complex";
+      if (old.get("p") === "1") primes = true;
+    }
+  } catch {}
+  rows ??= raw.split(";").map(decode).map(spaceFormula).filter(Boolean);
+  if (!rows.length) return false;
+  loadRows(rows.slice(0, 60), { model: state.model, layers: { primes }, view });
+  return true;
 }
 
 // ───────────── guided tour ─────────────

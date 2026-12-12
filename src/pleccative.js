@@ -501,13 +501,20 @@ LegNumber.ZERO = new LegNumber(0, 0);
 function integerExponent(x, isReal, intValue) {
   if (!isReal) throw new PleccativeError("Exponents must be ordinary whole numbers, like 3 or −2");
   if (intValue === null) throw new PleccativeError("Exponents must be whole numbers");
-  if (babs(intValue) > 4096n) throw new PleccativeError("Exponent too large (limit 4096)");
-  return intValue;
+  return exponentSize(intValue);
 }
 
+function exponentSize(n) {
+  if (babs(n) > 4096n) throw new PleccativeError("Exponent too large (limit 4096)");
+  return n;
+}
+
+// In the meme, −2 is a number on the negative leg, not "minus two": there are no negative exponents.
 function legExponent(e) {
-  const ok = e.isZero() || e.sign === 0;
-  return integerExponent(e, ok, e.mag.isInteger() ? e.mag.n : null);
+  const plusLeg = e.isZero() || e.sign === 0;
+  if (!plusLeg || !e.mag.isInteger())
+    throw new PleccativeError("The meme has no negative exponents: use a whole number on the + leg, like 3");
+  return exponentSize(e.mag.n);
 }
 
 const gridExponent = (e) => integerExponent(e, e.isReal(), e.isReal() && e.a.isInteger() ? e.a.n : null);

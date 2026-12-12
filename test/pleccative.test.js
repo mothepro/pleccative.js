@@ -230,4 +230,9 @@ test("meme version: three legs, and any two different signs cancel", async () =>
   const rows = evaluateList(["a = −3", "a + ı5"], { model: "meme" });
   assert.deepEqual(rows.map((r) => r.value.toString()), ["−3", "ı2"]);
   assert.throws(() => calc("1", { model: "nope" }), PleccativeError);
+  // no negative exponents in the meme: −2 is a number on the negative leg
+  assert.equal(calc("(−2)^3", { model: "meme" }).value.toString(), "+8"); // signs multiply: three turns
+
+  assert.throws(() => calc("2^−1", { model: "meme" }), /no negative exponents/);
+  assert.equal(calc("2^−1").value.toRealString(), "1/2"); // on the grid, −1 is an ordinary number
 });
